@@ -52,8 +52,12 @@
         </button>
 
 
+        <button class="admin-only" id="btnThemePalette" title="Colores de temas" aria-label="Colores de temas">
+            <i class="fa-solid fa-swatchbook"></i>
+        </button>
+
         <button class="admin-only" id="btnTheme">
-        <i class="fa-solid fa-moon"></i>
+            <i class="fa-solid fa-moon"></i>
         </button>
 
     </div>
@@ -213,11 +217,6 @@ Jaime Martinez1
         <div class="modal-content">
 
             <h2><i class="fa-solid fa-pen-to-square"></i> Editor del logo</h2>
-
-           <input
-    type="text"
-    id="logoURL"
-    placeholder="URL de la imagen">
 
 <div class="file-upload-preview">
 
@@ -579,6 +578,32 @@ Jaime Martinez1
             id="linkTextColor"
             value="#111111">
 
+            <div class="social-field social-field-photo" id="linkSocialPhotoField">
+                <label for="linkSocialPhoto">Foto / imagen / logo del curso</label>
+
+                <div class="file-upload-preview link-social-photo-upload">
+                    <label
+                        for="linkSocialPhoto"
+                        class="file-camera-button"
+                        title="Seleccionar imagen">
+                        <i class="fa-solid fa-camera"></i>
+                    </label>
+
+                    <input
+                        type="file"
+                        id="linkSocialPhoto"
+                        accept="image/*">
+
+                    <div class="file-preview-box">
+                        <img id="linkSocialPhotoPreview" alt="Vista previa">
+                    </div>
+                </div>
+
+                <small class="link-social-file-help" id="linkSocialPhotoHelp">
+                    Selecciona una imagen desde tu computadora.
+                </small>
+            </div>
+
  <!-- DESCRIPCIÓN -->
 <label for="linkDescription">
     Descripción opcional
@@ -721,15 +746,6 @@ Jaime Martinez1
                     <small>La cuenta regresiva usa la zona horaria del país seleccionado.</small>
                 </div>
 
-                <div class="social-field">
-                    <label for="reminderMessage">Mensaje que verá el usuario</label>
-                    <textarea
-                        id="reminderMessage"
-                        maxlength="1000"
-                        placeholder="Escribe el mensaje que aparecerá con el recordatorio"></textarea>
-                    <small id="reminderMessageCounter" class="description-counter">0 / 1000</small>
-                </div>
-
                 <div class="reminder-section-title">
                     <i class="fa-solid fa-mobile-screen-button"></i>
                     Aviso al finalizar
@@ -740,7 +756,7 @@ Jaime Martinez1
                         <input type="checkbox" id="reminderWhatsappEnabled">
                         <span class="music-switch"></span>
                         <span class="music-enable-text">
-                            Enviar un mensaje al número de WhatsApp cuando termine el tiempo
+                            Enviar un mensaje al número de WhatsApp
                         </span>
                     </label>
                 </div>
@@ -776,7 +792,7 @@ Jaime Martinez1
                         <input type="checkbox" id="reminderLeftMessageEnabled">
                         <span class="music-switch"></span>
                         <span class="music-enable-text">
-                            Mostrar un mensaje animado en el lado izquierdo al llegar la fecha final
+                            Mostrar un mensaje animado
                         </span>
                     </label>
                 </div>
@@ -799,12 +815,13 @@ Jaime Martinez1
                     </div>
                 </div>
 
-                <div class="reminder-notice">
-                    <i class="fa-solid fa-clock"></i>
-                    <span>
-                        La fecha y hora de inicio y final son obligatorias. El botón mostrará una campana
-                        mientras el recordatorio esté activo y volverá al estado de calendario al finalizar.
-                    </span>
+                             <div class="social-field">
+                    <label for="reminderMessage">Mensaje que verá el usuario al terminar el tiempo</label>
+                    <textarea
+                        id="reminderMessage"
+                        maxlength="1000"
+                        placeholder="Escribe el mensaje que aparecerá con el recordatorio"></textarea>
+                    <small id="reminderMessageCounter" class="description-counter">0 / 1000</small>
                 </div>
 
                 <div class="music-enable-row reminder-alarm-enable-row">
@@ -821,32 +838,6 @@ Jaime Martinez1
                     </label>
                 </div>
 
-            </div>
-
-            <div class="social-field social-field-photo" id="linkSocialPhotoField">
-                <label for="linkSocialPhoto">Foto / imagen / logo del curso</label>
-
-                <div class="file-upload-preview link-social-photo-upload">
-                    <label
-                        for="linkSocialPhoto"
-                        class="file-camera-button"
-                        title="Seleccionar imagen">
-                        <i class="fa-solid fa-camera"></i>
-                    </label>
-
-                    <input
-                        type="file"
-                        id="linkSocialPhoto"
-                        accept="image/*">
-
-                    <div class="file-preview-box">
-                        <img id="linkSocialPhotoPreview" alt="Vista previa">
-                    </div>
-                </div>
-
-                <small class="link-social-file-help" id="linkSocialPhotoHelp">
-                    Selecciona una imagen desde tu computadora.
-                </small>
             </div>
 
             <div class="link-social-grid social-field-socials">
@@ -1182,6 +1173,42 @@ Jaime Martinez1
 
 </div>
 
+    <!--====================================================
+        MODAL COLORES DE TEMAS
+        Generador de una escala 100-950 a partir de un color base.
+    =====================================================-->
+    <div class="modal" id="themeColorsModal">
+        <div class="modal-content theme-colors-modal">
+
+            <button class="closeModal closeX" type="button" id="closeThemeColorsModal" title="Cerrar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <h2><i class="fa-solid fa-swatchbook"></i> Colores de temas</h2>
+
+            <p class="theme-colors-help">
+                Elige un color base. Se generarán automáticamente cinco tonalidades hacia el blanco,
+                el color elegido y cuatro tonalidades hacia el negro.
+            </p>
+
+            <div class="theme-base-picker-row">
+                <label for="themeBaseColor">Color base</label>
+                <input type="color" id="themeBaseColor" value="#2FD413" aria-label="Elegir color base">
+                <input type="text" id="themeBaseHex" value="#2FD413" maxlength="7" spellcheck="false" aria-label="Color base HEX">
+            </div>
+
+            <div class="theme-scale" id="themeColorScale"></div>
+
+            <div class="theme-colors-actions buttons">
+                <button type="button" class="btn-save" id="applyThemeColors" title="Aplicar colores">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    Aplicar colores
+                </button>
+            </div>
+
+        </div>
+    </div>
+
     <!--=============================
             MODAL COLORES
     ==============================-->
@@ -1220,18 +1247,6 @@ Jaime Martinez1
             id="backgroundImagePreview"
             alt="Vista previa">
     </div>
-
-</div>
-
-<div class="buttons">
-
-    <button id="removeCardImage" type="button">
-        <i class="fa-solid fa-eraser"></i>
-        Quitar imagen de fondo
-    </button>
-
-   
-       
 
 </div>
 
@@ -1332,15 +1347,7 @@ Jaime Martinez1
      
 
 </small>
-    
-<button id="removeCardWatermark" type="button">
-   <i class="fa-solid fa-eraser"></i>
-    Quitar logo svg
-
-    
-</button>
-&nbsp;&nbsp;
- <a style="color: white; font-size: 12px; " href="https://convertio.co/es/png-svg/"  target="_blank"> <i class="fa-solid fa-hand-point-right"></i>
+<a style="color: white; font-size: 12px; " href="https://convertio.co/es/png-svg/"  target="_blank"> <i class="fa-solid fa-hand-point-right"></i>
         &nbsp;&nbsp; Cambia tu logo a SVG &nbsp;&nbsp;<i class="fa-solid fa-hand-point-left"></i></a>
 
 

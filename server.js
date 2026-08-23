@@ -40,14 +40,22 @@ const FONT_FOLDER = "fonts";
 const CONFIG_FILE = "config.json";
 
 
-// Crear carpeta uploads automáticamente
+// Crear carpetas de archivos automáticamente
 const uploadsDir = path.join(__dirname, "uploads");
+const soundsDir = path.join(__dirname, "sounds");
 
 /*====================================================
     ARCHIVO DE MÚSICA DEL SITIO
+    La música subida por el administrador vive en /sounds.
 ====================================================*/
 
 const MUSIC_FILE =
+    path.join(
+        soundsDir,
+        "site-music.mp3"
+    );
+
+const OLD_MUSIC_FILE =
     path.join(
         uploadsDir,
         "site-music.mp3"
@@ -59,6 +67,25 @@ if (!fs.existsSync(uploadsDir)) {
 
     fs.mkdirSync(uploadsDir, { recursive: true });
 
+}
+
+if (!fs.existsSync(soundsDir)) {
+
+    fs.mkdirSync(soundsDir, { recursive: true });
+
+}
+
+/* Migra la música antigua de /uploads a /sounds una sola vez. */
+if (fs.existsSync(OLD_MUSIC_FILE)) {
+    try {
+        if (!fs.existsSync(MUSIC_FILE)) {
+            fs.renameSync(OLD_MUSIC_FILE, MUSIC_FILE);
+        } else {
+            fs.unlinkSync(OLD_MUSIC_FILE);
+        }
+    } catch(error) {
+        console.warn("No se pudo migrar site-music.mp3:", error.message);
+    }
 }
 
 const fontsDir = path.join(__dirname, "fonts");
@@ -218,7 +245,7 @@ const musicStorage =
 
                 cb(
                     null,
-                    uploadsDir
+                    soundsDir
                 );
 
             },
@@ -809,6 +836,7 @@ app.use(express.static(__dirname));
 
 
 app.use("/uploads", express.static("uploads"));
+app.use("/sounds", express.static("sounds"));
 
 app.use("/fonts", express.static("fonts"));
 
@@ -1386,21 +1414,27 @@ app.post(
 
 
             /*=========================================
-                ELIMINAR MÚSICA ANTERIOR
+                ELIMINAR MÚSICA ANTERIOR Y TEMPORALES
+                Conservamos únicamente la música subida como
+                /sounds/site-music.mp3. Los sonidos del sistema
+                (Alarma.mp3, share.mp3, like.mp3) no se tocan.
             =========================================*/
 
-            if (
-                fs.existsSync(
-                    MUSIC_FILE
-                )
-            ) {
-
-                fs.unlinkSync(
-                    MUSIC_FILE
-                );
-
-            }
-
+            fs.readdirSync(soundsDir).forEach(nombre => {
+                if(
+                    nombre === "site-music.mp3" ||
+                    /^music-temp-\d+\.mp3$/i.test(nombre)
+                ){
+                    const ruta = path.join(soundsDir, nombre);
+                    try {
+                        if(fs.existsSync(ruta)){
+                            fs.unlinkSync(ruta);
+                        }
+                    } catch(error){
+                        console.warn("No se pudo eliminar música anterior:", error.message);
+                    }
+                }
+            });
 
             /*=========================================
                 RENOMBRAR TEMPORAL
@@ -1425,7 +1459,7 @@ app.post(
 
 
             configuracion.musicUrl =
-                "/uploads/site-music.mp3";
+                "/sounds/site-music.mp3";
 
 
             /*=========================================

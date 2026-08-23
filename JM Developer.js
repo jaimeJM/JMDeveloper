@@ -3375,67 +3375,43 @@ document.getElementById(
         QUITAR MARCA DE AGUA
 ====================================================*/
 
-const removeCardWatermark =
-    document.getElementById(
-        "removeCardWatermark"
-    );
+async function eliminarMarcaAguaTarjeta(){
 
+    try{
+        const respuesta=await fetch("/removeCardWatermark", {
+            method:"POST"
+        });
 
-if(removeCardWatermark){
+        const resultado=await respuesta.json();
 
-    removeCardWatermark.onclick =
-        async () => {
+        if(!resultado.ok){
+            throw new Error(
+                resultado.error || "No se pudo eliminar el logo."
+            );
+        }
 
+        configuracion.cardWatermark="";
+        await guardarConfiguracionServidor();
+        aplicarMarcaAguaTarjeta();
 
-            try{
+        const preview=document.getElementById("cardWatermarkLogoPreview");
+        const box=preview?.closest(".file-preview-box");
 
-                const respuesta =
-                    await fetch(
-                        "/removeCardWatermark",
-                        {
+        if(preview){
+            preview.src="";
+            preview.style.display="none";
+        }
 
-                            method:"POST"
+        box?.classList.remove("has-image");
 
-                        }
-                    );
-
-
-                const resultado =
-                    await respuesta.json();
-
-
-                if(!resultado.ok){
-
-                    alert(
-                        resultado.error ||
-                        "No se pudo eliminar el logo."
-                    );
-
-                    return;
-
-                }
-
-
-                configuracion.cardWatermark =
-                    "";
-
-
-                aplicarMarcaAguaTarjeta();
-
-
-            }catch(error){
-
-                console.error(
-                    "Error eliminando logo:",
-                    error
-                );
-
-            }
-
-        };
-
+    }catch(error){
+        console.error("Error eliminando logo:",error);
+        mostrarNotificacionGuardado(
+            "No se pudo eliminar el logo",
+            error.message
+        );
+    }
 }
-
 
 /*====================================================
                 PASO 8
@@ -3504,21 +3480,12 @@ function ajustarCajaMiniatura(preview){
         return;
     }
 
-    const aplicar = () => {
-
-        const ancho = preview.naturalWidth || 1;
-        const alto = preview.naturalHeight || 1;
-        const escala = Math.min(170 / ancho, 100 / alto, 1);
-
-        box.style.setProperty("--preview-w", `${Math.max(40, Math.round(ancho * escala))}px`);
-        box.style.setProperty("--preview-h", `${Math.max(40, Math.round(alto * escala))}px`);
-    };
-
-    if(preview.complete && preview.naturalWidth){
-        aplicar();
-    }else{
-        preview.addEventListener("load", aplicar, {once:true});
-    }
+    /* La caja de carga y la vista previa mantienen siempre
+       exactamente el mismo tamaño. */
+    box.style.setProperty("--preview-w", "100px");
+    box.style.setProperty("--preview-h", "100px");
+    box.style.width = "100px";
+    box.style.height = "100px";
 }
 
 function activarVistaPreviaArchivo(
@@ -3641,14 +3608,33 @@ function restaurarVistasPreviasActuales(){
     if(cardPreview){
         const imagenActual =
             configuracion.cardImage || "";
-        cardPreview.src = imagenActual;
-        cardPreview.style.display =
-            imagenActual ? "block" : "none";
-        cardPreview.parentElement?.classList.toggle(
-            "has-image",
-            Boolean(imagenActual)
-        );
-        if(imagenActual) ajustarCajaMiniatura(cardPreview);
+
+        const aplicarImagenCard = (url) => {
+            cardPreview.src = url || "";
+            cardPreview.style.display =
+                url ? "block" : "none";
+            cardPreview.parentElement?.classList.toggle(
+                "has-image",
+                Boolean(url)
+            );
+            if(url) ajustarCajaMiniatura(cardPreview);
+        };
+
+        if(!imagenActual){
+            aplicarImagenCard("");
+        }else{
+            /* Comprobamos la ruta antes de asignarla al IMG para
+               evitar un GET 404 al abrir otros modales. */
+            fetch(imagenActual, {
+                method:"HEAD",
+                cache:"no-store",
+                credentials:"same-origin"
+            })
+            .then(respuesta => {
+                aplicarImagenCard(respuesta.ok ? imagenActual : "");
+            })
+            .catch(() => aplicarImagenCard(""));
+        }
     }
 
     const watermarkPreview =
@@ -3681,6 +3667,11 @@ function restaurarVistasPreviasActuales(){
     creadas dinámicamente después de abrir otros modales.
 */
 document.addEventListener("click", (evento) => {
+
+    /* La papelera está fuera de la acción de ampliar la miniatura. */
+    if(evento.target.closest(".preview-remove-button")){
+        return;
+    }
 
     const preview = evento.target.closest(".file-preview-box");
 
@@ -5613,16 +5604,7 @@ function restaurarEstadoModal(){
     crearEditorGradienteLogo();
 
     restaurarVistasPreviasActuales();
-
-    const logoURLInput =
-        document.getElementById("logoURL");
-
-    if(logoURLInput){
-        logoURLInput.value =
-            configuracion.logo || "";
-    }
-
-    cerrarTodosLosModales();
+cerrarTodosLosModales();
 
     logoModal.style.display = "flex";
 
@@ -5770,6 +5752,157 @@ guardarEstadoModal(titleModal);
 /*=========================================
     EDITOR COLOR DE FONDO Y BOTONES
 =========================================*/
+
+
+/*====================================================
+    GENERADOR DE COLORES DE TEMAS
+    Sistema independiente del editor de colores existente.
+====================================================*/
+const themeColorsModal=document.getElementById("themeColorsModal");
+const themeBaseColor=document.getElementById("themeBaseColor");
+const themeBaseHex=document.getElementById("themeBaseHex");
+const themeColorScale=document.getElementById("themeColorScale");
+const btnThemePalette=document.getElementById("btnThemePalette");
+const applyThemeColors=document.getElementById("applyThemeColors");
+const closeThemeColorsModal=document.getElementById("closeThemeColorsModal");
+
+function normalizarHexTema(v){
+    if(!v) return null;
+    let h=String(v).trim();
+    if(!h.startsWith("#")) h="#"+h;
+    if(/^#[0-9a-fA-F]{3}$/.test(h)) h="#"+[...h.slice(1)].map(c=>c+c).join("");
+    return /^#[0-9a-fA-F]{6}$/.test(h)?h.toUpperCase():null;
+}
+function hexAToHslTema(hex){
+    const r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;
+    const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+    let h=0;
+    if(d){
+        if(max===r) h=((g-b)/d)%6;
+        else if(max===g) h=(b-r)/d+2;
+        else h=(r-g)/d+4;
+        h/=6;if(h<0)h+=1;
+    }
+    const l=(max+min)/2,s=d?d/(1-Math.abs(2*l-1)):0;
+    return {h,s,l};
+}
+function hslAToHexTema(h,s,l){
+    if(s===0){const v=Math.round(l*255).toString(16).padStart(2,"0");return `#${v}${v}${v}`.toUpperCase();}
+    const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
+    const hue=t=>{if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;};
+    const r=Math.round(hue(h+1/3)*255),g=Math.round(hue(h)*255),b=Math.round(hue(h-1/3)*255);
+    return `#${r.toString(16).padStart(2,"0")}${g.toString(16).padStart(2,"0")}${b.toString(16).padStart(2,"0")}`.toUpperCase();
+}
+function hexAToRgbTema(hex){const h=normalizarHexTema(hex)||"#000000";return {r:parseInt(h.slice(1,3),16),g:parseInt(h.slice(3,5),16),b:parseInt(h.slice(5,7),16)};}
+function rgbTextoTema(hex){const {r,g,b}=hexAToRgbTema(hex);return `rgb(${r}, ${g}, ${b})`;}
+function rgbaTema(hex,a){const {r,g,b}=hexAToRgbTema(hex);return `rgba(${r}, ${g}, ${b}, ${a})`;}
+function generarPaletaTema(base){
+    const hsl=hexAToHslTema(normalizarHexTema(base)||"#2FD413"),p={};
+    [0.86,0.78,0.70,0.62,0.54].forEach((l,i)=>p[`--color-${(i+1)*100}`]=hslAToHexTema(hsl.h,hsl.s,l));
+    p["--color-600"]=normalizarHexTema(base)||"#2FD413";
+    [0.32,0.25,0.17,0.06].forEach((l,i)=>p[`--color-${700+i*100}`]=hslAToHexTema(hsl.h,hsl.s,l));
+    return p;
+}
+function renderizarPaletaTema(){
+    if(!themeBaseColor||!themeColorScale)return;
+    const base=normalizarHexTema(themeBaseColor.value)||"#2FD413";themeBaseColor.value=base;if(themeBaseHex)themeBaseHex.value=base;
+    const p=generarPaletaTema(base),niveles=[100,200,300,400,500,600,700,800,900,1000];
+    /* 950 ocupa el último nivel, conservando la escala solicitada 100-950. */
+    const nivelesReales=[100,200,300,400,500,600,700,800,900,950];
+    const colores={...p,"--color-950":hslAToHexTema(hexAToHslTema(base).h,hexAToHslTema(base).s,.06)};
+    themeColorScale.innerHTML=nivelesReales.map(n=>{const c=colores[`--color-${n}`];return `<div class="theme-color-column${n===600?" is-base":""}"><div class="theme-color-swatch" style="background:${c}" title="${c}"></div><span class="theme-color-name">${n}</span><input class="theme-color-code" type="text" value="${c}" readonly aria-label="Color ${n} HEX"><button type="button" class="theme-color-copy" data-copy="${c}">${rgbTextoTema(c)}</button></div>`;}).join("");
+    themeColorScale.querySelectorAll(".theme-color-code").forEach(i=>i.onclick=()=>i.select());
+    themeColorScale.querySelectorAll(".theme-color-copy").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(rgbTextoTema(b.dataset.copy));}catch(e){}const old=b.textContent;b.textContent="RGB copiado";setTimeout(()=>b.textContent=old,900);});
+}
+function abrirModalColoresTemas(){
+    if(!themeColorsModal)return;cerrarTodosLosModales();
+    const base=normalizarHexTema(configuracion.themePaletteBase)||"#2FD413";
+    if(themeBaseColor)themeBaseColor.value=base;renderizarPaletaTema();themeColorsModal.style.display="flex";
+}
+function aplicarPaletaTema(){
+    const base=normalizarHexTema(themeBaseColor?.value);
+    if(!base){mostrarNotificacionGuardado("Color no válido","Selecciona un color HEX válido.");return;}
+    const p=generarPaletaTema(base);p["--color-950"]=hslAToHexTema(hexAToHslTema(base).h,hexAToHslTema(base).s,.06);
+    configuracion.themePaletteBase=base;configuracion.themePalette=p;
+    configuracion.background=p["--color-100"];
+    if(document.body.classList.contains("dark")){
+        configuracion.cardColor1=p["--color-950"];
+        configuracion.cardColor2=p["--color-900"];
+        configuracion.cardColor3=p["--color-800"];
+        configuracion.card=p["--color-900"];
+    }else{
+        configuracion.cardColor1=p["--color-400"];
+        configuracion.cardColor2=p["--color-600"];
+        configuracion.cardColor3=p["--color-800"];
+        configuracion.card=p["--color-400"];
+    }
+    configuracion.button=p["--color-600"];configuracion.border=p["--color-700"];configuracion.shadow=rgbaTema(p["--color-900"],.55);configuracion.iconColor=p["--color-100"];configuracion.text=p["--color-950"];configuracion.textSecondary=p["--color-900"];configuracion.linkTextColor=p["--color-950"];configuracion.descriptionTextColor=p["--color-950"];configuracion.descriptionBackgroundColor=rgbaTema(p["--color-900"],.12);
+
+    /* La nueva paleta también alimenta los iconos de redes y el anillo
+       del logo, pero ambos siguen siendo editables desde sus modales. */
+    configuracion.socialIconsColor = p["--color-500"];
+    configuracion.logoGradient = document.body.classList.contains("dark")
+        ? [
+            p["--color-950"], p["--color-950"],
+            p["--color-900"], p["--color-900"],
+            p["--color-800"], p["--color-800"],
+            p["--color-700"], p["--color-700"],
+            p["--color-600"], p["--color-500"],
+            p["--color-600"], p["--color-700"],
+            p["--color-800"], p["--color-900"],
+            p["--color-950"], p["--color-900"],
+            p["--color-800"], p["--color-700"]
+          ]
+        : [
+            p["--color-100"], p["--color-200"], p["--color-300"],
+            p["--color-400"], p["--color-500"], p["--color-600"],
+            p["--color-700"], p["--color-800"], p["--color-900"],
+            p["--color-950"], p["--color-900"], p["--color-800"],
+            p["--color-700"], p["--color-600"], p["--color-500"],
+            p["--color-400"], p["--color-300"], p["--color-200"]
+          ];
+
+    Object.entries(p).forEach(([k,v])=>document.documentElement.style.setProperty(k,v));
+    ["background","button","border","shadow","text","text-secondary","icon-color"].forEach(k=>{const map={"background":configuracion.background,"button":configuracion.button,"border":configuracion.border,"shadow":configuracion.shadow,"text":configuracion.text,"text-secondary":configuracion.textSecondary,"icon-color":configuracion.iconColor};document.documentElement.style.setProperty(`--${k}`,map[k]);});
+    document.documentElement.style.setProperty("--link-icon-color",configuracion.iconColor);
+    const setInput=(id,v)=>{const el=document.getElementById(id);if(el){el.value=normalizarHexTema(v)||el.value;el.dataset.colorFinal=v;}};
+    setInput("backgroundColor",configuracion.background);setInput("buttonColor",configuracion.button);setInput("borderColor",configuracion.border);setInput("iconColor",configuracion.iconColor);setInput("titleColor",configuracion.text);setInput("subtitleColor",configuracion.textSecondary);
+
+    const socialPicker=document.getElementById("socialNetworksColorPicker");
+    if(socialPicker){
+        socialPicker.value=rgbObjetoAHex(obtenerRGBDesdeColor(configuracion.socialIconsColor));
+        socialPicker.dataset.colorFinal=configuracion.socialIconsColor;
+    }
+
+    actualizarGradienteTarjeta();
+    aplicarEstiloIconosRedes();
+    actualizarGradienteLogo();
+    crearEditorGradienteLogo();
+    actualizarColorIconosCardStats();
+    const d=document.getElementById("description");if(d){d.style.color=configuracion.descriptionTextColor;d.style.backgroundColor=configuracion.descriptionBackgroundColor;}
+    guardarConfiguracionServidor();themeColorsModal.style.display="none";
+    mostrarNotificacionGuardado("Colores aplicados","La nueva paleta se aplicó y quedó guardada.");
+}
+if(btnThemePalette)btnThemePalette.onclick=abrirModalColoresTemas;
+if(closeThemeColorsModal)closeThemeColorsModal.onclick=()=>themeColorsModal&&(themeColorsModal.style.display="none");
+if(themeColorsModal)themeColorsModal.addEventListener("click",e=>{if(e.target===themeColorsModal)themeColorsModal.style.display="none";});
+if(themeBaseColor){
+    themeBaseColor.addEventListener("input",renderizarPaletaTema);
+    themeBaseColor.addEventListener("click",evento=>{
+        evento.preventDefault();
+        abrirEditorColor({
+            picker:themeBaseColor,
+            despuesDeAplicar:()=>{
+                const base=normalizarHexTema(themeBaseColor.value)||"#2FD413";
+                themeBaseColor.value=base;
+                if(themeBaseHex)themeBaseHex.value=base;
+                renderizarPaletaTema();
+            }
+        });
+    });
+}
+if(themeBaseHex)themeBaseHex.addEventListener("input",()=>{const h=normalizarHexTema(themeBaseHex.value);if(h&&themeBaseColor){themeBaseColor.value=h;renderizarPaletaTema();}});
+if(applyThemeColors)applyThemeColors.onclick=aplicarPaletaTema;
 
 
 document.getElementById("btnBackground").onclick = () => {
@@ -6309,26 +6442,6 @@ GUARDAR LOGO
 ====================================================*/
 
 document.getElementById("saveLogo").onclick = async () => {
-
-/*==============================
-        URL DEL LOGO
-==============================*/
-
-const url = document
-    .getElementById("logoURL")
-    .value
-    .trim();
-
-if (url !== "") {
-
-    logo.src = url;
-
-    favicon.href = url;
-
-    configuracion.logo = url;
-
-}
-
 
 /*==============================
         TAMAÑO
@@ -7281,33 +7394,42 @@ card.style.backgroundRepeat =
     QUITAR IMAGEN DE LA TARJETA
 =========================================*/
 
-document.getElementById("removeCardImage").onclick = async () => {
+async function eliminarImagenTarjeta(){
 
     try{
-
-        const respuesta = await fetch("/removeCardImage",{
-
+        const respuesta = await fetch("/removeCardImage", {
             method:"POST"
-
         });
 
         const resultado = await respuesta.json();
 
         if(!resultado.ok){
-
-            alert("No se pudo eliminar la imagen.");
-
-            return;
-
+            throw new Error("No se pudo eliminar la imagen.");
         }
 
         configuracion.cardImage = "";
-
         await guardarConfiguracionServidor();
 
+        const preview=document.getElementById("backgroundImagePreview");
+        const box=preview?.closest(".file-preview-box");
 
+        if(preview){
+            preview.src="";
+            preview.style.display="none";
+        }
 
+        box?.classList.remove("has-image");
 
+        actualizarGradienteTarjeta();
+
+    }catch(error){
+        console.error("Error eliminando imagen de tarjeta:", error);
+        mostrarNotificacionGuardado(
+            "No se pudo eliminar la imagen",
+            error.message
+        );
+    }
+}
 
 /*=========================================
     RESTAURAR DEGRADADO DE 3 COLORES
@@ -7316,17 +7438,6 @@ document.getElementById("removeCardImage").onclick = async () => {
 actualizarGradienteTarjeta();
 
 
-
-
-
-
-    }catch(error){
-
-        console.error(error);
-
-    }
-
-};
 
 
 
@@ -7428,10 +7539,7 @@ if(!logo){
 crearPatronMarcaAgua();
 
 
-console.log(
-    "Marca de agua aplicada:",
-    logoActualizado
-);
+/* Aplicación silenciosa de la marca de agua. */
 
 }
 
@@ -7629,6 +7737,34 @@ imagenPrueba.src =
         COLOR DE LOS ICONOS
 ====================================================*/
 
+/*
+    La campana grande del Recordatorio recibe un color inline
+    cuando se abre el editor. Ese color quedaba congelado y por eso
+    no seguía los cambios globales de "Color de los iconos".
+
+    Centralizamos la sincronización aquí para actualizar únicamente
+    la campana grande (.reminder-bell-left) sin tocar la campana
+    pequeña ni repetir la lógica de color.
+*/
+function actualizarColorCampanasRecordatorio(color){
+
+    document.querySelectorAll(
+        "#linksContainer .link-original-icon.fa-bell, " +
+        "#linksContainer .link-original-icon.fa-solid.fa-bell, " +
+        "#linksContainer .reminder-bell-left, " +
+        "#linksContainer .reminder-bell-left i"
+    ).forEach(icono => {
+
+        icono.style.setProperty(
+            "color",
+            color,
+            "important"
+        );
+
+    });
+
+}
+
 const colorIconos = document.getElementById("iconColor");
 
 vincularEditorUniversal({
@@ -7649,6 +7785,10 @@ vincularEditorUniversal({
 
             valor
 
+        );
+
+        actualizarColorCampanasRecordatorio(
+            valor
         );
 
         configuracion.iconColor = valor;
@@ -8132,8 +8272,23 @@ function abrirMiniaturaAmpliada(imagenOrigen){
     }, 3000);
 }
 
+function normalizarIconoEditor(icono = "", tipo = ""){
+    const valor = String(icono || "")
+        .replace(/\blink-original-icon\b/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if(tipo === "recordatorio"){
+        return "fa-solid fa-bell";
+    }
+
+    return valor;
+}
+
 function obtenerIconoActualEditor(){
-    return document.getElementById("linkIcon")?.value || "";
+    return normalizarIconoEditor(
+        document.getElementById("linkIcon")?.value || ""
+    );
 }
 
 function actualizarVistaPreviaFotoEditor(url = ""){
@@ -8219,7 +8374,11 @@ function activarBotonesEliminarMiniaturas(){
         boton.setAttribute("aria-label", "Eliminar miniatura");
         boton.title = "Eliminar miniatura";
         boton.innerHTML = '<i class="fa-solid fa-trash"></i>';
-        box.appendChild(boton);
+
+        /* La papelera pertenece al contenedor de carga, no a la
+           caja de vista previa, para que siempre quede fuera. */
+        const uploadWrapper = box.closest(".file-upload-preview");
+        (uploadWrapper || box).appendChild(boton);
 
         boton.addEventListener("click", async e => {
             e.preventDefault();
@@ -8250,12 +8409,12 @@ function activarBotonesEliminarMiniaturas(){
             }
 
             if(id === "backgroundImagePreview"){
-                document.getElementById("removeCardImage")?.click();
+                await eliminarImagenTarjeta();
                 return;
             }
 
             if(id === "cardWatermarkLogoPreview"){
-                document.getElementById("removeCardWatermark")?.click();
+                await eliminarMarcaAguaTarjeta();
             }
         });
     });
@@ -8520,35 +8679,6 @@ function validarCamposRecordatorio(){
 
     const message =
         document.getElementById("reminderMessage")?.value.trim() || "";
-
-    /*
-        Si las fechas que aparecen ahora son exactamente las mismas
-        que tenía el botón al abrir el Editor, no se vuelven a validar.
-        Esto permite guardar nombre, descripción, colores, imagen, etc.
-        aunque las fechas no se hayan tocado.
-    */
-    const iniciales =
-        window.__jmRecordatorioFechasIniciales ||
-        botonSeleccionado?._recordatorioFechasIniciales ||
-        null;
-
-    const fechasActuales =
-        `${startDate}|${startTime}|${endDate}|${endTime}`;
-
-    const fechasIniciales = iniciales
-        ? `${iniciales.startDate}|${iniciales.startTime}|${iniciales.endDate}|${iniciales.endTime}`
-        : "|||";
-
-    if(fechasActuales === fechasIniciales){
-        return true;
-    }
-
-    /* Si las cuatro fechas siguen vacías y el usuario no empezó a
-       introducir una nueva configuración de fechas, los demás cambios
-       también pueden guardarse. */
-    if(!startDate && !startTime && !endDate && !endTime){
-        return true;
-    }
 
     if(!startDate || !startTime || !endDate || !endTime){
         mostrarNotificacionGuardado(
@@ -10581,75 +10711,98 @@ function ajustarEspacioPanelInformacion(card){
     const links =
         document.getElementById("linksContainer");
 
-    if(!links){
+    if(!links || !card){
         return;
     }
 
-    const aplicarAjuste = () => {
+    const limpiarEspacio = () => {
+        links.querySelectorAll(".link-card").forEach(tarjeta => {
+            tarjeta.style.removeProperty("--social-panel-space");
 
-        const tarjetas =
-            Array.from(
-                links.querySelectorAll(".link-card")
-            );
-
-        tarjetas.forEach(tarjeta => {
-            tarjeta.style.removeProperty("transform");
-            delete tarjeta.dataset.infoPanelShift;
+            if(tarjeta._socialPanelResizeObserver){
+                tarjeta._socialPanelResizeObserver.disconnect();
+                tarjeta._socialPanelResizeObserver = null;
+            }
         });
+    };
+
+    const medirYAplicar = () => {
 
         const abierta =
-            tarjetas.find(tarjeta =>
-                tarjeta.classList.contains("social-info-open")
-            );
+            links.querySelector(".link-card.social-info-open");
 
         if(!abierta){
+            limpiarEspacio();
             return;
         }
 
         const panel =
             abierta.querySelector(".social-info-panel");
 
-        const indice =
-            tarjetas.indexOf(abierta);
-
-        if(!panel || indice <= 0){
+        if(!panel){
+            limpiarEspacio();
             return;
         }
 
-        const altura =
+        /*
+            El panel se dibuja por encima de la card mediante CSS.
+            Para que nunca tape la card anterior ni la descripción,
+            reservamos en el flujo exactamente su altura más dos
+            pequeños espacios: uno arriba y otro junto a la card.
+        */
+        const alturaPanel =
             Math.ceil(panel.getBoundingClientRect().height);
 
-        if(altura <= 0){
-            return;
-        }
+        const gap =
+            parseFloat(
+                getComputedStyle(links)
+                    .getPropertyValue("--social-info-gap")
+            ) || 6;
 
-        const separacion = 10;
-        const desplazamiento =
-            -(altura + separacion);
+        /*
+            El espacio incluye dos separaciones: una entre la card
+            anterior y el panel, y otra entre el panel y la card abierta.
+        */
+        const espacio =
+            alturaPanel + (gap * 2);
 
-        for(let i = 0; i < indice; i++){
-            tarjetas[i].dataset.infoPanelShift =
-                String(desplazamiento);
+        abierta.style.setProperty(
+            "--social-panel-space",
+            `${espacio}px`
+        );
 
-            tarjetas[i].style.setProperty(
-                "transform",
-                `translateY(${desplazamiento}px)`,
-                "important"
-            );
+        /*
+            Si una imagen termina de cargar o cambia el tamaño del
+            contenido, volvemos a calcular sin crear otro sistema de
+            desplazamiento.
+        */
+        if(typeof ResizeObserver !== "undefined" && !abierta._socialPanelResizeObserver){
+            abierta._socialPanelResizeObserver =
+                new ResizeObserver(() => {
+                    if(abierta.classList.contains("social-info-open")){
+                        const nuevaAltura =
+                            Math.ceil(panel.getBoundingClientRect().height);
+
+                        const nuevoEspacio =
+                            nuevaAltura + (gap * 2);
+
+                        abierta.style.setProperty(
+                            "--social-panel-space",
+                            `${nuevoEspacio}px`
+                        );
+                    }
+                });
+
+            abierta._socialPanelResizeObserver.observe(panel);
         }
     };
 
-    /*
-        El panel contiene imágenes y puede crecer después del primer
-        frame. Medimos varias veces para que el desplazamiento ocurra
-        desde la primera apertura y no recién al cerrar/reabrir.
-    */
     requestAnimationFrame(() => {
-        requestAnimationFrame(aplicarAjuste);
+        requestAnimationFrame(medirYAplicar);
     });
 
-    setTimeout(aplicarAjuste, 120);
-    setTimeout(aplicarAjuste, 350);
+    setTimeout(medirYAplicar, 120);
+    setTimeout(medirYAplicar, 350);
 }
 
 function activarBotonesInfoUsuario(){
@@ -10688,8 +10841,8 @@ function activarBotonesInfoUsuario(){
 
                 icono.className =
                     abierto
-                    ? "fa-solid fa-chevron-down"
-                    : "fa-solid fa-chevron-up";
+                    ? "fa-solid fa-chevron-up"
+                    : "fa-solid fa-chevron-down";
 
             }
 
@@ -10721,7 +10874,7 @@ function activarBotonesInfoUsuario(){
 
                         if(icono){
                             icono.className =
-                                "fa-solid fa-chevron-up";
+                                "fa-solid fa-chevron-down";
                         }
 
                     }, 4000);
@@ -10791,7 +10944,7 @@ function activarBotonesInfoUsuario(){
                 document.getElementById("linkIcon").value =
                     tipoBotonEditor === "recordatorio"
                         ? "fa-solid fa-bell"
-                        : icono.className;
+                        : normalizarIconoEditor(icono.className, tipoBotonEditor);
 
                 /* COLOR DE TEXTO */
 
@@ -11154,13 +11307,40 @@ if(recordatorioCompleto){
         }
     }
 
-    if(campanaGuardada){
-        campanaGuardada.style.display = "flex";
-        campanaGuardada.setAttribute(
-            "aria-hidden",
-            "false"
+if(campanaGuardada){
+
+    campanaGuardada.style.display = "flex";
+
+    campanaGuardada.setAttribute(
+        "aria-hidden",
+        "false"
+    );
+
+    const colorIcono =
+        botonSeleccionado.dataset.iconColor ||
+        botonSeleccionado.dataset.linkIconColor ||
+        getComputedStyle(iconoBotonGuardado || botonSeleccionado)
+            .getPropertyValue("--link-icon-color")
+            .trim() ||
+        "#ffffff";
+
+    campanaGuardada.style.setProperty(
+        "color",
+        colorIcono,
+        "important"
+    );
+
+    const iconoCampana =
+        campanaGuardada.querySelector("i");
+
+    if(iconoCampana){
+        iconoCampana.style.setProperty(
+            "color",
+            colorIcono,
+            "important"
         );
     }
+}
 
     actualizarRecordatorioUsuario(botonSeleccionado);
 
@@ -11543,6 +11723,13 @@ function agregarBoton(
         document.getElementById("linksContainer");
 
 
+    const iconoNormalizado =
+        normalizarIconoEditor(
+            icono,
+            detectarTipoEnlace(url, icono)
+        );
+
+
     const div =
         document.createElement("div");
 
@@ -11672,7 +11859,7 @@ function agregarBoton(
         <div class="link-main">
 
             <div class="left">
-                <i class="link-original-icon ${icono}"></i>
+                <i class="link-original-icon ${iconoNormalizado}"></i>
                 <button class="reminder-bell reminder-bell-left" type="button" aria-label="Mostrar recordatorio">
                     <i class="fa-solid fa-bell"></i>
                 </button>
@@ -11696,7 +11883,7 @@ function agregarBoton(
                 </button>
 
                 <button class="user-info-toggle" type="button" aria-label="Mostrar información">
-                    <i class="fa-solid fa-chevron-up"></i>
+                    <i class="fa-solid fa-chevron-down"></i>
                 </button>
 
             </div>
@@ -14326,6 +14513,8 @@ if (linkDescription) {
 }
 
 
+let coloresTemaClaroGuardados=null;
+
 function cambiarTema(){
 
     document.body.classList.toggle("dark");
@@ -14333,6 +14522,71 @@ function cambiarTema(){
     const esModoOscuro = document.body.classList.contains("dark");
 
     configuracion.theme = esModoOscuro ? "dark" : "light";
+
+    /*====================================================
+        MODO OSCURO: CARD NEGRA Y ANILLO CON TONOS OSCUROS
+    ====================================================*/
+    if(esModoOscuro){
+        if(!coloresTemaClaroGuardados){
+            coloresTemaClaroGuardados={
+                cardColor1:configuracion.cardColor1,
+                cardColor2:configuracion.cardColor2,
+                cardColor3:configuracion.cardColor3,
+                card:configuracion.card,
+                logoGradient:Array.isArray(configuracion.logoGradient) ? [...configuracion.logoGradient] : []
+            };
+        }
+        const paletaOscura=configuracion.themePalette || {};
+
+        /* Tres niveles distintos para el degradado oscuro. */
+        configuracion.cardColor1=paletaOscura["--color-950"] || "#050505";
+        configuracion.cardColor2=paletaOscura["--color-900"] || "#101010";
+        configuracion.cardColor3=paletaOscura["--color-800"] || "#181818";
+        configuracion.card=configuracion.cardColor2;
+
+        /* El anillo del logo pasa a una escala estrictamente
+       acromática en modo oscuro. Los colores originales se
+       conservan en coloresTemaClaroGuardados para restaurarlos
+       al volver al modo claro. */
+        configuracion.logoGradient=[
+            "#000000",
+            "#111111",
+            "#222222",
+            "#333333",
+            "#444444",
+            "#555555",
+            "#666666",
+            "#777777",
+            "#888888",
+            "#999999",
+            "#aaaaaa",
+            "#bbbbbb",
+            "#cccccc",
+            "#dddddd",
+            "#eeeeee",
+            "#f5f5f5",
+            "#ffffff",
+            "#ffffff"
+        ];
+    }else if(coloresTemaClaroGuardados){
+        configuracion.cardColor1=coloresTemaClaroGuardados.cardColor1 || configuracion.cardColor1;
+        configuracion.cardColor2=coloresTemaClaroGuardados.cardColor2 || configuracion.cardColor2;
+        configuracion.cardColor3=coloresTemaClaroGuardados.cardColor3 || configuracion.cardColor3;
+        configuracion.card=coloresTemaClaroGuardados.card || configuracion.card;
+        configuracion.logoGradient=[...coloresTemaClaroGuardados.logoGradient];
+        coloresTemaClaroGuardados=null;
+    }
+    [
+        ["cardColor1",configuracion.cardColor1],
+        ["cardColor2",configuracion.cardColor2],
+        ["cardColor3",configuracion.cardColor3]
+    ].forEach(([id,valor])=>{
+        const input=document.getElementById(id);
+        if(input)input.value=rgbObjetoAHex(obtenerRGBDesdeColor(valor));
+    });
+    actualizarGradienteTarjeta();
+    crearEditorGradienteLogo();
+    actualizarGradienteLogo();
 
     /*=========================================
         DESCRIPCIÓN DEL PERFIL
