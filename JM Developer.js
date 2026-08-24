@@ -5864,6 +5864,12 @@ function rgbTextoTema(hex){
     return `rgb(${r}, ${g}, ${b})`;
 }
 
+function colorTextoTema(hex){
+    const {r,g,b}=hexAToRgbTema(hex);
+    const luminancia=(r*299+g*587+b*114)/1000;
+    return luminancia > 160 ? "#111111" : "#ffffff";
+}
+
 function rgbaTema(hex,a){
     const {r,g,b}=hexAToRgbTema(hex);
     return `rgba(${r}, ${g}, ${b}, ${a})`;
@@ -5926,8 +5932,11 @@ function renderizarPaletaTema(){
                 <button
                     type="button"
                     class="theme-color-copy"
-                    data-copy="${c}">
-                    ${rgbTextoTema(c)}
+                    data-copy="${c}"
+                    title="Copiar ${c}"
+                    aria-label="Copiar ${c}"
+                    style="color:${colorTextoTema(c)}">
+                    ${c} <i class="fa-regular fa-copy" aria-hidden="true"></i>
                 </button>
             </div>
         `;
@@ -5942,16 +5951,16 @@ function renderizarPaletaTema(){
 
             try{
                 await navigator.clipboard.writeText(
-                    rgbTextoTema(button.dataset.copy)
+                    button.dataset.copy
                 );
             }catch(e){}
 
-            const textoAnterior=button.textContent;
+            const textoAnterior=button.innerHTML;
 
-            button.textContent="RGB copiado";
+            button.innerHTML='Copiado <i class="fa-solid fa-check" aria-hidden="true"></i>';
 
             setTimeout(()=>{
-                button.textContent=textoAnterior;
+                button.innerHTML=textoAnterior;
             },900);
 
         };
@@ -7536,7 +7545,7 @@ function registrarFuente(nombre, url) {
 
 function agregarFuenteSelect(nombre){
 
-    [fuentes, fuenteTitulo].forEach(select=>{
+    [fuentes, fuenteTitulo, descriptionFont].forEach(select=>{
 
         if(!select) return;
 
@@ -16002,18 +16011,37 @@ function activarEditorIconosRedes(){
 ====================================================*/
 
 function intentarBloquearOrientacionVertical(){
+    if(!window.matchMedia("(max-width: 768px)").matches){
+        return;
+    }
+
     try{
-        if(
+        const orientacion =
             window.screen &&
-            screen.orientation &&
-            typeof screen.orientation.lock === "function"
+            window.screen.orientation;
+
+        if(
+            orientacion &&
+            typeof orientacion.lock === "function"
         ){
-            screen.orientation.lock("portrait").catch(() => {});
+            orientacion.lock("portrait-primary").catch(() => {});
         }
     }catch(error){
-        // Los navegadores pueden impedir el bloqueo fuera de PWA/fullscreen.
+        // Algunos navegadores solo permiten lock() en PWA/fullscreen.
     }
 }
+
+window.addEventListener(
+    "orientationchange",
+    intentarBloquearOrientacionVertical,
+    {passive:true}
+);
+
+window.addEventListener(
+    "resize",
+    intentarBloquearOrientacionVertical,
+    {passive:true}
+);
 
 async function inicializarAplicacion() {
 

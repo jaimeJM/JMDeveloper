@@ -9900,9 +9900,11 @@ body.dark .card{
     position:relative;
     z-index:2;
     color:#fff !important;
-    font-size:10px;
+    font-size:12px;
     line-height:1;
     font-weight:800;
+    width:100%;
+    text-align:center;
     text-align:center;
     text-shadow:0 1px 4px rgba(0,0,0,.85);
     pointer-events:none;
@@ -9910,7 +9912,8 @@ body.dark .card{
 
 /* El selector y el HEX quedan juntos y centrados. */
 .theme-base-picker-row{
-    grid-template-columns:58px minmax(130px,180px) !important;
+    grid-template-columns:1fr !important;
+    justify-items:center !important;
     gap:10px !important;
 }
 
@@ -9975,17 +9978,65 @@ body.dark .card{
     }
 
     .theme-scale{
-        grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-        gap:10px !important;
+        grid-template-columns:1fr !important;
+        gap:0 !important;
+        width:100%;
+        margin:0 auto;
+        border-radius:14px;
+        overflow:hidden;
+    }
+
+    .theme-color-column,
+    .theme-color-column.is-base{
+        position:relative;
+        width:100%;
+        display:block;
+        gap:0;
     }
 
     .theme-color-swatch,
     .theme-color-column.is-base .theme-color-swatch{
-        height:58px;
+        width:100%;
+        height:60px !important;
+        border:0 !important;
+        border-radius:0 !important;
+        box-shadow:none !important;
     }
 
+    .theme-color-column:first-child .theme-color-swatch{
+        border-radius:14px 14px 0 0 !important;
+    }
+
+    .theme-color-column:last-child .theme-color-swatch{
+        border-radius:0 0 14px 14px !important;
+    }
+
+    .theme-color-name,
     .theme-color-code{
-        font-size:10px;
+        display:none !important;
+    }
+
+    .theme-color-copy{
+        position:absolute;
+        inset:0;
+        width:100%;
+        height:60px;
+        padding:0;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:10px;
+        font:700 14px/1 monospace;
+        text-shadow:0 1px 2px rgba(255,255,255,.35);
+        z-index:2;
+    }
+
+    .theme-color-copy i{
+        font-size:15px;
+    }
+
+    .theme-color-copy:hover{
+        background:rgba(255,255,255,.08);
     }
 
     .theme-colors-actions{
@@ -10001,16 +10052,17 @@ body.dark .card{
     }
 
     .theme-base-picker-row{
-        grid-template-columns:58px 120px !important;
+        grid-template-columns:1fr !important;
+        justify-items:center !important;
     }
 
-    .theme-color-swatch,
-    .theme-color-column.is-base .theme-color-swatch{
-        height:52px;
+    .theme-base-picker-row .theme-color-picker{
+        width:76px !important;
+        height:76px !important;
     }
 
-    .theme-color-name{
-        font-size:11px;
+    .theme-base-picker-row input[type="text"]{
+        width:140px !important;
     }
 
     .description-tools{
@@ -10024,6 +10076,86 @@ body.dark .card{
         height:42px !important;
     }
 
+}
+
+/*=========================================================
+    EDITOR DEL TÍTULO Y SUBTÍTULO — FORMATO DE DESCRIPCIÓN
+=========================================================*/
+
+#titleModal .modal-content{
+    text-align:center;
+}
+
+#titleModal .description-label,
+#titleModal .description-counter,
+#titleModal .description-font-selector{
+    display:block;
+    margin-left:auto;
+    margin-right:auto;
+}
+
+#titleModal .description-tools{
+    display:flex !important;
+    flex-wrap:nowrap !important;
+    justify-content:center !important;
+    align-items:center !important;
+    gap:8px !important;
+    width:100% !important;
+    margin:12px auto 16px !important;
+}
+
+#titleModal .description-tools button,
+#titleModal .description-tools input[type="color"]{
+    flex:0 0 44px !important;
+    width:44px !important;
+    height:44px !important;
+    min-width:44px !important;
+    min-height:44px !important;
+    margin:0 !important;
+}
+
+#titleModal .description-font-selector{
+    width:min(100%,320px) !important;
+    text-align:center;
+}
+
+#titleModal #titleFont{
+    width:min(100%,320px);
+    margin:8px auto 15px;
+    display:block;
+    text-align:center;
+}
+
+#titleModal .description-tools button{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+#titleModal .description-tools input[type="color"]{
+    padding:2px !important;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+/* Selector de color de temas centrado dentro de su cuadro. */
+.theme-color-picker{
+    margin:0 auto;
+}
+
+@media(max-width:600px){
+    #titleModal .description-tools{
+        gap:6px !important;
+    }
+
+    #titleModal .description-tools button,
+    #titleModal .description-tools input[type="color"]{
+        flex-basis:40px !important;
+        width:40px !important;
+        height:40px !important;
+        min-width:40px !important;
+        min-height:40px !important;
+    }
 }
 
 /* Si el navegador permite bloqueo de orientación, JS lo mantiene en portrait. */
