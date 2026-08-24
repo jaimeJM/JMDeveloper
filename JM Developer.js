@@ -593,6 +593,13 @@ if (description) {
             configuracion.titleFont;
     }
 
+    /* Restaurar alineación del título y subtítulo */
+    title.style.textAlign =
+        configuracion.titleAlign || "center";
+
+    subtitle.style.textAlign =
+        configuracion.subtitleAlign || "center";
+
     if (descriptionFont) {
         descriptionFont.value =
             configuracion.descriptionFont ||
@@ -614,6 +621,22 @@ if (description) {
     actualizarTamanoSubtitulo(
         configuracion.subtitleSize || 24
     );
+
+    /* Restaurar tamaño de la descripción en la tarjeta */
+    const tamanoDescripcion =
+        Number(configuracion.descriptionSize) || 20;
+
+    if (description) {
+        description.style.fontSize = tamanoDescripcion + "px";
+    }
+
+    if (descriptionSize) {
+        descriptionSize.value = tamanoDescripcion;
+    }
+
+    if (descriptionSizeValue) {
+        descriptionSizeValue.textContent = tamanoDescripcion + " px";
+    }
 
 }
 
@@ -661,6 +684,27 @@ function actualizarTamanoSubtitulo(valor){
 
 }
 
+/*====================================================
+        TAMAÑO DE LA DESCRIPCIÓN — VISTA PREVIA
+=====================================================*/
+
+function actualizarTamanoDescripcion(valor){
+
+    const tamano = Number(valor) || 20;
+
+    if(profileDescription){
+        profileDescription.style.fontSize = tamano + "px";
+    }
+
+    if(descriptionSize){
+        descriptionSize.value = tamano;
+    }
+
+    if(descriptionSizeValue){
+        descriptionSizeValue.textContent = tamano + " px";
+    }
+
+}
 
 
 /*====================================================
@@ -4653,6 +4697,8 @@ const descriptionTextColor = document.getElementById("descriptionTextColor");
 
 const descriptionBackgroundColor = document.getElementById("descriptionBackgroundColor");
 const descriptionFont = document.getElementById("descriptionFont");
+const descriptionSize = document.getElementById("descriptionSize");
+const descriptionSizeValue = document.getElementById("descriptionSizeValue");
 
 const titleColorText = document.getElementById("titleColorText");
 
@@ -4784,6 +4830,8 @@ vincularEditorUniversal({
 
         document.getElementById("description").style.color = valor;
 
+        profileDescription.style.color = valor;
+
     }
 
 });
@@ -4801,6 +4849,8 @@ vincularEditorUniversal({
     despuesDeAplicar:(valor)=>{
 
         document.getElementById("description").style.backgroundColor = valor;
+
+        profileDescription.style.backgroundColor = valor;
 
     }
 
@@ -5713,6 +5763,13 @@ cerrarTodosLosModales();
         subtitleSizeValue.textContent =
             subtitleSize.value + " px";
 
+        /*-----------------------------------------
+            RESTAURAR TAMAÑO DE LA DESCRIPCIÓN
+        -----------------------------------------*/
+
+        actualizarTamanoDescripcion(
+            configuracion.descriptionSize || 20
+        );
 
         /*-----------------------------------------
             RESTAURAR COLORES DESCRIPCIÓN
@@ -5755,6 +5812,52 @@ cerrarTodosLosModales();
 
         profileDescription.style.backgroundColor =
             colorFondoDescripcion;
+
+        /*-----------------------------------------
+            RESTAURAR ALINEACIÓN DEL TÍTULO Y SUBTÍTULO
+        -----------------------------------------*/
+
+        title.style.textAlign =
+            configuracion.titleAlign || "center";
+
+        subtitle.style.textAlign =
+            configuracion.subtitleAlign || "center";
+
+        /*-----------------------------------------
+            RESTAURAR FORMATO DE LA DESCRIPCIÓN
+        -----------------------------------------*/
+
+        const alineacionDescripcion =
+            configuracion.descriptionAlign || "justify";
+
+        desc.style.textAlign =
+            alineacionDescripcion;
+
+        desc.style.textAlignLast =
+            alineacionDescripcion === "center"
+                ? "center"
+                : "left";
+
+        profileDescription.style.textAlign =
+            alineacionDescripcion;
+
+        profileDescription.style.textAlignLast =
+            alineacionDescripcion === "center"
+                ? "center"
+                : "left";
+
+        if(descriptionFont){
+            descriptionFont.value =
+                configuracion.descriptionFont ||
+                configuracion.titleFont ||
+                "'Segoe UI',sans-serif";
+
+            profileDescription.style.fontFamily =
+                descriptionFont.value;
+
+            desc.style.fontFamily =
+                descriptionFont.value;
+        }
 
 
         /*-----------------------------------------
@@ -5917,34 +6020,46 @@ function renderizarPaletaTema(){
     themeColorScale.innerHTML=niveles.map(n=>{
         const c=colores[`--color-${n}`];
 
+        const rgb = rgbTextoTema(c);
+
         return `
             <div class="theme-color-column${n===600?" is-base":""}">
                 <div class="theme-color-swatch"
                      style="background:${c}"
                      title="${c}"></div>
                 <span class="theme-color-name">${n}</span>
-                <input
-                    class="theme-color-code"
-                    type="text"
-                    value="${c}"
-                    readonly
-                    aria-label="Color ${n} HEX">
-                <button
-                    type="button"
-                    class="theme-color-copy"
-                    data-copy="${c}"
-                    title="Copiar ${c}"
-                    aria-label="Copiar ${c}"
-                    style="color:${colorTextoTema(c)}">
-                    ${c} <i class="fa-regular fa-copy" aria-hidden="true"></i>
-                </button>
+
+                <div class="theme-color-values"
+                     style="color:${colorTextoTema(c)}">
+
+                    <span class="theme-color-value theme-color-hex">
+                        ${c}
+                        <button
+                            type="button"
+                            class="theme-color-copy"
+                            data-copy="${c}"
+                            title="Copiar HEX ${c}"
+                            aria-label="Copiar HEX ${c}">
+                            <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </span>
+
+                    <span class="theme-color-value theme-color-rgb">
+                        ${rgb}
+                        <button
+                            type="button"
+                            class="theme-color-copy"
+                            data-copy="${rgb}"
+                            title="Copiar RGB ${rgb}"
+                            aria-label="Copiar RGB ${rgb}">
+                            <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </span>
+
+                </div>
             </div>
         `;
     }).join("");
-
-    themeColorScale.querySelectorAll(".theme-color-code").forEach(input=>{
-        input.onclick=()=>input.select();
-    });
 
     themeColorScale.querySelectorAll(".theme-color-copy").forEach(button=>{
         button.onclick=async()=>{
@@ -5955,12 +6070,16 @@ function renderizarPaletaTema(){
                 );
             }catch(e){}
 
-            const textoAnterior=button.innerHTML;
+            const icono=button.querySelector("i");
 
-            button.innerHTML='Copiado <i class="fa-solid fa-check" aria-hidden="true"></i>';
+            if(icono){
+                icono.className="fa-solid fa-check";
+            }
 
             setTimeout(()=>{
-                button.innerHTML=textoAnterior;
+                if(icono){
+                    icono.className="fa-regular fa-copy";
+                }
             },900);
 
         };
@@ -5968,6 +6087,27 @@ function renderizarPaletaTema(){
 }
 
 function capturarColoresEditor(){
+
+    const valoresModal = {
+        background:document.getElementById("backgroundColor")?.value,
+        button:document.getElementById("buttonColor")?.value,
+        border:document.getElementById("borderColor")?.value,
+        shadow:document.getElementById("shadowColor")?.value,
+        iconColor:document.getElementById("iconColor")?.value,
+        cardColor1:document.getElementById("cardColor1")?.value,
+        cardColor2:document.getElementById("cardColor2")?.value,
+        cardColor3:document.getElementById("cardColor3")?.value
+    };
+
+    Object.entries(valoresModal).forEach(([key,value])=>{
+        if(value){
+            configuracion[key]=value;
+        }
+    });
+
+    configuracion.card =
+        configuracion.cardColor1 ||
+        configuracion.card;
 
     const keys=[
         "background",
@@ -6029,6 +6169,9 @@ function actualizarInputsDesdeConfiguracion(){
     setInput("subtitleColor",configuracion.textSecondary);
     setInput("descriptionTextColor",configuracion.descriptionTextColor);
     setInput("descriptionBackgroundColor",configuracion.descriptionBackgroundColor);
+    setInput("cardColor1",configuracion.cardColor1 || configuracion.card);
+    setInput("cardColor2",configuracion.cardColor2);
+    setInput("cardColor3",configuracion.cardColor3);
 }
 
 function aplicarConfiguracionVisualTema(){
@@ -6080,10 +6223,39 @@ function restaurarColoresEditor(){
             : value;
     });
 
+    /*
+        Restaurar explícitamente los tres colores de la tarjeta
+        garantiza que el degradado vuelva al estado inicial, aunque
+        durante la aplicación del tema se hayan cambiado otros
+        valores de la configuración.
+    */
+    if(backup.cardColor1){
+        configuracion.cardColor1=backup.cardColor1;
+    }
+
+    if(backup.cardColor2){
+        configuracion.cardColor2=backup.cardColor2;
+    }
+
+    if(backup.cardColor3){
+        configuracion.cardColor3=backup.cardColor3;
+    }
+
+    configuracion.card =
+        backup.cardColor1 ||
+        backup.card ||
+        configuracion.card;
+
     configuracion.themeColorsEnabled=false;
 
     aplicarConfiguracionVisualTema();
     actualizarInputsDesdeConfiguracion();
+
+    /*
+        El respaldo ya fue restaurado. La próxima activación
+        capturará nuevamente el estado real que exista en ese momento.
+    */
+    configuracion.themePaletteBackup=null;
 
     guardarConfiguracionServidor();
 }
@@ -6196,8 +6368,21 @@ function abrirModalColoresTemas(){
     }
 
     if(applyThemeColorsToggle){
-        applyThemeColorsToggle.checked =
+        const temaActivo =
             configuracion.themeColorsEnabled === true;
+
+        applyThemeColorsToggle.checked = temaActivo;
+
+        /*
+            Cuando no hay un tema activo, este momento representa
+            el estado inicial que debe recuperarse al activar y
+            desactivar el checkbox. Se captura una sola vez para
+            no sobrescribirlo con los colores ya modificados.
+        */
+        if(!temaActivo && !configuracion.themePaletteBackup){
+            configuracion.themePaletteBackup =
+                capturarColoresEditor();
+        }
     }
 
     renderizarPaletaTema();
@@ -7041,7 +7226,18 @@ document.getElementById("saveTitle").onclick = async () => {
 const descripcionElemento = document.getElementById("description");
 
 configuracion.descriptionAlign =
-    desc.style.textAlign || "justify";
+    profileDescription.style.textAlign ||
+    configuracion.descriptionAlign ||
+    "justify";
+
+/* Aplicar la alineación guardada a la descripción de la tarjeta */
+descripcionElemento.style.textAlign =
+    configuracion.descriptionAlign;
+
+descripcionElemento.style.textAlignLast =
+    configuracion.descriptionAlign === "center"
+        ? "center"
+        : "left";
 
 /* Guardar colores desde los inputs del modal */
 
@@ -7134,6 +7330,16 @@ configuracion.titleSize = Number(titleSize.value);
 
 configuracion.subtitleSize = Number(subtitleSize.value);
 
+/* Guardar tamaño de la descripción */
+configuracion.descriptionSize =
+    Number(descriptionSize?.value) || 20;
+
+/* Aplicarlo a la tarjeta únicamente al guardar */
+descripcionElemento.style.fontSize =
+    configuracion.descriptionSize + "px";
+
+/* La alineación del título y subtítulo no se modifica desde
+   las herramientas de formato de la descripción. */
 
 
 /* Aplicar colores */
@@ -7213,63 +7419,85 @@ const desc =
 
 if (desc) {
 
+    function aplicarVistaPreviaDescripcion(){
 
-    /*=========================================
-        JUSTIFICAR DESCRIPCIÓN
-    =========================================*/
+        const colorTexto =
+            descriptionTextColor?.dataset.colorFinal ||
+            descriptionTextColor?.value ||
+            configuracion.descriptionTextColor ||
+            "#ffffff";
+
+        const colorFondo =
+            descriptionBackgroundColor?.dataset.colorFinal ||
+            descriptionBackgroundColor?.value ||
+            configuracion.descriptionBackgroundColor ||
+            "rgba(37,37,37,.65)";
+
+        const alineacion =
+            profileDescription.style.textAlign ||
+            configuracion.descriptionAlign ||
+            "justify";
+
+        const fuente =
+            descriptionFont?.value ||
+            configuracion.descriptionFont ||
+            configuracion.titleFont ||
+            "'Segoe UI',sans-serif";
+
+        profileDescription.style.textAlign = alineacion;
+        profileDescription.style.textAlignLast =
+            alineacion === "center"
+                ? "center"
+                : "left";
+
+        profileDescription.style.color = colorTexto;
+        profileDescription.style.backgroundColor = colorFondo;
+        profileDescription.style.fontFamily = fuente;
+
+        /*
+            La vista previa queda limitada al contenido del modal.
+            La tarjeta no se modifica hasta pulsar Guardar.
+        */
+    }
+
+    /*====================================================
+        ALINEACIÓN DE LA DESCRIPCIÓN SOLO EN EL MODAL
+    ====================================================*/
 
     document
         .getElementById("descJustify")
-        ?.addEventListener("click", () => {
-
-            desc.style.textAlign =
-                "justify";
-
-            desc.style.textAlignLast =
-                "left";
-
-
-            /*
-                CAMBIO TEMPORAL
-
-                NO se guarda en servidor.
-            */
-
-            configuracion.descriptionAlign =
-                "justify";
-
+        ?.addEventListener("click",()=>{
+            profileDescription.style.textAlign = "justify";
+            profileDescription.style.textAlignLast = "left";
         });
-
-
-    /*=========================================
-        CENTRAR DESCRIPCIÓN
-    =========================================*/
 
     document
         .getElementById("descCenter")
-        ?.addEventListener("click", () => {
-
-            desc.style.textAlign =
-                "center";
-
-            desc.style.textAlignLast =
-                "center";
-
-
-            /*
-                CAMBIO TEMPORAL
-
-                NO se guarda en servidor.
-            */
-
-            configuracion.descriptionAlign =
-                "center";
-
+        ?.addEventListener("click",()=>{
+            profileDescription.style.textAlign = "center";
+            profileDescription.style.textAlignLast = "center";
         });
 
+    descriptionTextColor?.addEventListener(
+        "input",
+        aplicarVistaPreviaDescripcion
+    );
+
+    descriptionBackgroundColor?.addEventListener(
+        "input",
+        aplicarVistaPreviaDescripcion
+    );
+
+    descriptionFont?.addEventListener(
+        "change",
+        aplicarVistaPreviaDescripcion
+    );
+
+    descriptionSize?.addEventListener("input",()=>{
+        actualizarTamanoDescripcion(descriptionSize.value);
+    });
+
 }
-
-
 
 /* guardado se haga al pulsar Guardar. */
 
@@ -16980,3 +17208,38 @@ pulgar.innerHTML = `
 }
 
 
+
+
+/*====================================================
+    BLOQUEO DE ORIENTACIÓN VERTICAL EN CELULARES
+====================================================*/
+
+async function bloquearOrientacionVertical(){
+
+    if(!window.matchMedia("(max-width: 768px)").matches){
+        return;
+    }
+
+    try{
+
+        if(screen.orientation &&
+           typeof screen.orientation.lock === "function"){
+
+            await screen.orientation.lock("portrait");
+
+        }
+
+    }catch(error){
+
+        /* Algunos navegadores solo permiten bloquear
+           la orientación en pantalla completa o PWA. */
+
+    }
+
+}
+
+bloquearOrientacionVertical();
+
+window.addEventListener("resize",()=>{
+    bloquearOrientacionVertical();
+});

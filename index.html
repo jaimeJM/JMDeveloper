@@ -313,6 +313,20 @@ Jaime Martinez1
                 0 / 220
             </small>
 
+            <label for="descriptionSize" style="margin-top:15px;">
+                Tamaño de la descripción:
+                <span id="descriptionSizeValue">20 px</span>
+            </label>
+
+            <input
+                type="range"
+                id="descriptionSize"
+                min="10"
+                max="40"
+                step="1"
+                value="20"
+                aria-label="Tamaño de la descripción">
+
             <label style="margin-top:15px;">Formato de la descripción</label>
 
 <div class="description-tools">
@@ -1196,16 +1210,6 @@ Jaime Martinez1
 
             <h2><i class="fa-solid fa-swatchbook"></i> Colores de temas</h2>
 
-            <label class="stats-position-lock theme-colors-toggle">
-                <input
-                    type="checkbox"
-                    id="applyThemeColorsToggle">
-                <span class="stats-position-switch"></span>
-                <span class="stats-position-lock-text">
-                    Aplicar colores del tema
-                </span>
-            </label>
-
             <div class="theme-base-picker-row">
                 <label class="theme-color-picker" for="themeBaseColor">
                     <input
@@ -1225,6 +1229,16 @@ Jaime Martinez1
             </div>
 
             <div class="theme-scale" id="themeColorScale"></div>
+
+            <label class="stats-position-lock theme-colors-toggle">
+                <input
+                    type="checkbox"
+                    id="applyThemeColorsToggle">
+                <span class="stats-position-switch"></span>
+                <span class="stats-position-lock-text">
+                    Aplicar colores del tema
+                </span>
+            </label>
 
             <div class="theme-colors-actions buttons">
                 <button type="button" class="btn-save" id="applyThemeColors" title="Aplicar colores">
