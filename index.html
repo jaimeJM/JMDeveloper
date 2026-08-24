@@ -317,7 +317,6 @@ Jaime Martinez1
 
 <div class="description-tools">
 
-    <!-- Alineación -->
     <button type="button" id="descJustify" title="Justificar">
         <i class="fa-solid fa-align-justify"></i>
     </button>
@@ -326,19 +325,30 @@ Jaime Martinez1
         <i class="fa-solid fa-align-center"></i>
     </button>
 
-    <!-- Color del texto -->
     <input
         type="color"
         id="descriptionTextColor"
-        title="Color del texto">
+        title="Color de la letra">
 
-    <!-- Color del fondo -->
     <input
         type="color"
         id="descriptionBackgroundColor"
         title="Color del fondo">
 
 </div>
+
+<label for="descriptionFont">Tipo de letra de la descripción</label>
+
+<select id="descriptionFont" class="description-font-selector">
+    <option value="'Segoe UI',sans-serif">Segoe UI</option>
+    <option value="'Poppins',sans-serif">Poppins</option>
+    <option value="'Montserrat',sans-serif">Montserrat</option>
+    <option value="'Nunito',sans-serif">Nunito</option>
+    <option value="Arial,sans-serif">Arial</option>
+    <option value="Verdana,sans-serif">Verdana</option>
+    <option value="Tahoma,sans-serif">Tahoma</option>
+    <option value="Georgia,serif">Georgia</option>
+</select>
 
 
 
@@ -1186,15 +1196,32 @@ Jaime Martinez1
 
             <h2><i class="fa-solid fa-swatchbook"></i> Colores de temas</h2>
 
-            <p class="theme-colors-help">
-                Elige un color base. Se generarán automáticamente cinco tonalidades hacia el blanco,
-                el color elegido y cuatro tonalidades hacia el negro.
-            </p>
+            <label class="stats-position-lock theme-colors-toggle">
+                <input
+                    type="checkbox"
+                    id="applyThemeColorsToggle">
+                <span class="stats-position-switch"></span>
+                <span class="stats-position-lock-text">
+                    Aplicar colores del tema
+                </span>
+            </label>
 
             <div class="theme-base-picker-row">
-                <label for="themeBaseColor">Color base</label>
-                <input type="color" id="themeBaseColor" value="#2FD413" aria-label="Elegir color base">
-                <input type="text" id="themeBaseHex" value="#2FD413" maxlength="7" spellcheck="false" aria-label="Color base HEX">
+                <label class="theme-color-picker" for="themeBaseColor">
+                    <input
+                        type="color"
+                        id="themeBaseColor"
+                        value="#2FD413"
+                        aria-label="Elegir color">
+                    <span>Elegir color</span>
+                </label>
+                <input
+                    type="text"
+                    id="themeBaseHex"
+                    value="#2FD413"
+                    maxlength="7"
+                    spellcheck="false"
+                    aria-label="Color HEX">
             </div>
 
             <div class="theme-scale" id="themeColorScale"></div>

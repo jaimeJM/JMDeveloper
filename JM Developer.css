@@ -9861,3 +9861,188 @@ body.admin-mode #linksContainer .link-card.reminder-active .reminder-bell-left i
 body.dark .card{
     background-color:var(--color-900,#101010) !important;
 }
+
+
+/*=========================================================
+    AJUSTES SOLICITADOS — COLORES DE TEMAS
+=========================================================*/
+
+/* Selector con texto dentro del propio cuadro. */
+.theme-color-picker{
+    position:relative;
+    width:58px;
+    height:58px;
+    min-width:58px;
+    border-radius:12px;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    border:1px solid rgba(255,255,255,.28);
+    box-shadow:0 6px 16px rgba(0,0,0,.20);
+}
+
+.theme-color-picker input[type="color"]{
+    position:absolute;
+    inset:0;
+    width:100% !important;
+    height:100% !important;
+    min-width:100% !important;
+    min-height:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:0 !important;
+    cursor:pointer;
+}
+
+.theme-color-picker span{
+    position:relative;
+    z-index:2;
+    color:#fff !important;
+    font-size:10px;
+    line-height:1;
+    font-weight:800;
+    text-align:center;
+    text-shadow:0 1px 4px rgba(0,0,0,.85);
+    pointer-events:none;
+}
+
+/* El selector y el HEX quedan juntos y centrados. */
+.theme-base-picker-row{
+    grid-template-columns:58px minmax(130px,180px) !important;
+    gap:10px !important;
+}
+
+.theme-colors-toggle{
+    margin:0 auto 18px !important;
+    width:max-content !important;
+    max-width:100%;
+}
+
+/* Los botones de formato y los colores permanecen en una sola fila. */
+.description-tools{
+    flex-wrap:nowrap !important;
+    justify-content:center !important;
+    align-items:center !important;
+    width:100%;
+    margin:12px auto 18px !important;
+}
+
+.description-tools button,
+.description-tools input[type="color"]{
+    flex:0 0 45px;
+}
+
+.description-font-selector{
+    width:100%;
+    margin:6px 0 15px;
+}
+
+/* Modo oscuro: degradado de tarjeta neutro. */
+body.dark .card{
+    --card-color-1:#000000;
+    --card-color-2:#2b2b2b;
+    --card-color-3:#666666;
+    background-color:#000000 !important;
+}
+
+/* En móvil el modal de temas conserva una estructura vertical. */
+@media(max-width:700px){
+
+    .theme-colors-modal{
+        width:calc(100vw - 16px) !important;
+        max-width:calc(100vw - 16px) !important;
+        max-height:92vh;
+        padding:18px !important;
+        border-radius:20px;
+    }
+
+    .theme-colors-modal h2{
+        font-size:20px;
+        margin-bottom:14px;
+    }
+
+    .theme-colors-toggle{
+        margin-bottom:16px !important;
+    }
+
+    .theme-base-picker-row{
+        grid-template-columns:58px minmax(120px,160px) !important;
+        justify-content:center !important;
+        gap:8px !important;
+        margin-bottom:18px;
+    }
+
+    .theme-scale{
+        grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+        gap:10px !important;
+    }
+
+    .theme-color-swatch,
+    .theme-color-column.is-base .theme-color-swatch{
+        height:58px;
+    }
+
+    .theme-color-code{
+        font-size:10px;
+    }
+
+    .theme-colors-actions{
+        margin-top:18px;
+    }
+
+}
+
+@media(max-width:420px){
+
+    .theme-colors-modal{
+        padding:14px !important;
+    }
+
+    .theme-base-picker-row{
+        grid-template-columns:58px 120px !important;
+    }
+
+    .theme-color-swatch,
+    .theme-color-column.is-base .theme-color-swatch{
+        height:52px;
+    }
+
+    .theme-color-name{
+        font-size:11px;
+    }
+
+    .description-tools{
+        gap:7px !important;
+    }
+
+    .description-tools button,
+    .description-tools input[type="color"]{
+        flex-basis:42px;
+        width:42px !important;
+        height:42px !important;
+    }
+
+}
+
+/* Si el navegador permite bloqueo de orientación, JS lo mantiene en portrait. */
+@media(max-width:768px) and (orientation:landscape){
+
+    html,
+    body{
+        overflow-x:hidden !important;
+    }
+
+    body{
+        min-width:320px;
+    }
+
+    .card{
+        width:min(680px,calc(100vw - 20px)) !important;
+        max-width:calc(100vw - 20px) !important;
+        margin-left:auto !important;
+        margin-right:auto !important;
+    }
+
+}

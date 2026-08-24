@@ -583,7 +583,7 @@ if (description) {
     contadorDescripcion.textContent =
         profileDescription.value.length + " / 220";
 
-    // Restaurar fuente
+    // Restaurar fuentes por separado
     if (configuracion.titleFont) {
 
         title.style.fontFamily =
@@ -591,10 +591,19 @@ if (description) {
 
         subtitle.style.fontFamily =
             configuracion.titleFont;
-
-        description.style.fontFamily =
-            configuracion.titleFont;
     }
+
+    if (descriptionFont) {
+        descriptionFont.value =
+            configuracion.descriptionFont ||
+            configuracion.titleFont ||
+            "'Segoe UI',sans-serif";
+    }
+
+    description.style.fontFamily =
+        configuracion.descriptionFont ||
+        configuracion.titleFont ||
+        "'Segoe UI',sans-serif";
 
     /* Restaurar tamaño del título */
     actualizarTamanoTitulo(
@@ -4643,6 +4652,7 @@ const subtitleColor = document.getElementById("subtitleColor");
 const descriptionTextColor = document.getElementById("descriptionTextColor");
 
 const descriptionBackgroundColor = document.getElementById("descriptionBackgroundColor");
+const descriptionFont = document.getElementById("descriptionFont");
 
 const titleColorText = document.getElementById("titleColorText");
 
@@ -5111,6 +5121,23 @@ fuenteTitulo.onchange = () => {
         fuenteTitulo.value;
 
 };
+
+if (descriptionFont) {
+    descriptionFont.onchange = () => {
+
+        const fuente = descriptionFont.value;
+
+        document.getElementById("description").style.fontFamily =
+            fuente;
+
+        profileDescription.style.fontFamily =
+            fuente;
+
+        configuracion.descriptionFont =
+            fuente;
+
+    };
+}
 
 
 
@@ -5756,7 +5783,8 @@ guardarEstadoModal(titleModal);
 
 /*====================================================
     GENERADOR DE COLORES DE TEMAS
-    Sistema independiente del editor de colores existente.
+    Usa el mismo sistema de edición y permite activar
+    o desactivar la paleta sin perder los colores generales.
 ====================================================*/
 const themeColorsModal=document.getElementById("themeColorsModal");
 const themeBaseColor=document.getElementById("themeBaseColor");
@@ -5765,6 +5793,7 @@ const themeColorScale=document.getElementById("themeColorScale");
 const btnThemePalette=document.getElementById("btnThemePalette");
 const applyThemeColors=document.getElementById("applyThemeColors");
 const closeThemeColorsModal=document.getElementById("closeThemeColorsModal");
+const applyThemeColorsToggle=document.getElementById("applyThemeColorsToggle");
 
 function normalizarHexTema(v){
     if(!v) return null;
@@ -5773,137 +5802,501 @@ function normalizarHexTema(v){
     if(/^#[0-9a-fA-F]{3}$/.test(h)) h="#"+[...h.slice(1)].map(c=>c+c).join("");
     return /^#[0-9a-fA-F]{6}$/.test(h)?h.toUpperCase():null;
 }
+
 function hexAToHslTema(hex){
-    const r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;
+    const r=parseInt(hex.slice(1,3),16)/255;
+    const g=parseInt(hex.slice(3,5),16)/255;
+    const b=parseInt(hex.slice(5,7),16)/255;
     const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
     let h=0;
+
     if(d){
         if(max===r) h=((g-b)/d)%6;
         else if(max===g) h=(b-r)/d+2;
         else h=(r-g)/d+4;
-        h/=6;if(h<0)h+=1;
+        h/=6;
+        if(h<0)h+=1;
     }
-    const l=(max+min)/2,s=d?d/(1-Math.abs(2*l-1)):0;
+
+    const l=(max+min)/2;
+    const s=d?d/(1-Math.abs(2*l-1)):0;
+
     return {h,s,l};
 }
+
 function hslAToHexTema(h,s,l){
-    if(s===0){const v=Math.round(l*255).toString(16).padStart(2,"0");return `#${v}${v}${v}`.toUpperCase();}
-    const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
-    const hue=t=>{if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;};
-    const r=Math.round(hue(h+1/3)*255),g=Math.round(hue(h)*255),b=Math.round(hue(h-1/3)*255);
+    if(s===0){
+        const v=Math.round(l*255).toString(16).padStart(2,"0");
+        return `#${v}${v}${v}`.toUpperCase();
+    }
+
+    const q=l<.5?l*(1+s):l+s-l*s;
+    const p=2*l-q;
+
+    const hue=t=>{
+        if(t<0)t+=1;
+        if(t>1)t-=1;
+        if(t<1/6)return p+(q-p)*6*t;
+        if(t<1/2)return q;
+        if(t<2/3)return p+(q-p)*(2/3-t)*6;
+        return p;
+    };
+
+    const r=Math.round(hue(h+1/3)*255);
+    const g=Math.round(hue(h)*255);
+    const b=Math.round(hue(h-1/3)*255);
+
     return `#${r.toString(16).padStart(2,"0")}${g.toString(16).padStart(2,"0")}${b.toString(16).padStart(2,"0")}`.toUpperCase();
 }
-function hexAToRgbTema(hex){const h=normalizarHexTema(hex)||"#000000";return {r:parseInt(h.slice(1,3),16),g:parseInt(h.slice(3,5),16),b:parseInt(h.slice(5,7),16)};}
-function rgbTextoTema(hex){const {r,g,b}=hexAToRgbTema(hex);return `rgb(${r}, ${g}, ${b})`;}
-function rgbaTema(hex,a){const {r,g,b}=hexAToRgbTema(hex);return `rgba(${r}, ${g}, ${b}, ${a})`;}
+
+function hexAToRgbTema(hex){
+    const h=normalizarHexTema(hex)||"#000000";
+
+    return {
+        r:parseInt(h.slice(1,3),16),
+        g:parseInt(h.slice(3,5),16),
+        b:parseInt(h.slice(5,7),16)
+    };
+}
+
+function rgbTextoTema(hex){
+    const {r,g,b}=hexAToRgbTema(hex);
+    return `rgb(${r}, ${g}, ${b})`;
+}
+
+function rgbaTema(hex,a){
+    const {r,g,b}=hexAToRgbTema(hex);
+    return `rgba(${r}, ${g}, ${b}, ${a})`;
+}
+
 function generarPaletaTema(base){
-    const hsl=hexAToHslTema(normalizarHexTema(base)||"#2FD413"),p={};
-    [0.86,0.78,0.70,0.62,0.54].forEach((l,i)=>p[`--color-${(i+1)*100}`]=hslAToHexTema(hsl.h,hsl.s,l));
+    const hsl=hexAToHslTema(normalizarHexTema(base)||"#2FD413");
+    const p={};
+
+    [0.86,0.78,0.70,0.62,0.54].forEach((l,i)=>{
+        p[`--color-${(i+1)*100}`]=hslAToHexTema(hsl.h,hsl.s,l);
+    });
+
     p["--color-600"]=normalizarHexTema(base)||"#2FD413";
-    [0.32,0.25,0.17,0.06].forEach((l,i)=>p[`--color-${700+i*100}`]=hslAToHexTema(hsl.h,hsl.s,l));
+
+    [0.32,0.25,0.17,0.06].forEach((l,i)=>{
+        p[`--color-${700+i*100}`]=hslAToHexTema(hsl.h,hsl.s,l);
+    });
+
     return p;
 }
+
 function renderizarPaletaTema(){
+
     if(!themeBaseColor||!themeColorScale)return;
-    const base=normalizarHexTema(themeBaseColor.value)||"#2FD413";themeBaseColor.value=base;if(themeBaseHex)themeBaseHex.value=base;
-    const p=generarPaletaTema(base),niveles=[100,200,300,400,500,600,700,800,900,1000];
-    /* 950 ocupa el último nivel, conservando la escala solicitada 100-950. */
-    const nivelesReales=[100,200,300,400,500,600,700,800,900,950];
-    const colores={...p,"--color-950":hslAToHexTema(hexAToHslTema(base).h,hexAToHslTema(base).s,.06)};
-    themeColorScale.innerHTML=nivelesReales.map(n=>{const c=colores[`--color-${n}`];return `<div class="theme-color-column${n===600?" is-base":""}"><div class="theme-color-swatch" style="background:${c}" title="${c}"></div><span class="theme-color-name">${n}</span><input class="theme-color-code" type="text" value="${c}" readonly aria-label="Color ${n} HEX"><button type="button" class="theme-color-copy" data-copy="${c}">${rgbTextoTema(c)}</button></div>`;}).join("");
-    themeColorScale.querySelectorAll(".theme-color-code").forEach(i=>i.onclick=()=>i.select());
-    themeColorScale.querySelectorAll(".theme-color-copy").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(rgbTextoTema(b.dataset.copy));}catch(e){}const old=b.textContent;b.textContent="RGB copiado";setTimeout(()=>b.textContent=old,900);});
-}
-function abrirModalColoresTemas(){
-    if(!themeColorsModal)return;cerrarTodosLosModales();
-    const base=normalizarHexTema(configuracion.themePaletteBase)||"#2FD413";
-    if(themeBaseColor)themeBaseColor.value=base;renderizarPaletaTema();themeColorsModal.style.display="flex";
-}
-function aplicarPaletaTema(){
-    const base=normalizarHexTema(themeBaseColor?.value);
-    if(!base){mostrarNotificacionGuardado("Color no válido","Selecciona un color HEX válido.");return;}
-    const p=generarPaletaTema(base);p["--color-950"]=hslAToHexTema(hexAToHslTema(base).h,hexAToHslTema(base).s,.06);
-    configuracion.themePaletteBase=base;configuracion.themePalette=p;
-    configuracion.background=p["--color-100"];
-    if(document.body.classList.contains("dark")){
-        configuracion.cardColor1=p["--color-950"];
-        configuracion.cardColor2=p["--color-900"];
-        configuracion.cardColor3=p["--color-800"];
-        configuracion.card=p["--color-900"];
-    }else{
-        configuracion.cardColor1=p["--color-400"];
-        configuracion.cardColor2=p["--color-600"];
-        configuracion.cardColor3=p["--color-800"];
-        configuracion.card=p["--color-400"];
+
+    const base=normalizarHexTema(themeBaseColor.value)||"#2FD413";
+
+    themeBaseColor.value=base;
+
+    if(themeBaseHex) {
+        themeBaseHex.value=base;
     }
-    configuracion.button=p["--color-600"];configuracion.border=p["--color-700"];configuracion.shadow=rgbaTema(p["--color-900"],.55);configuracion.iconColor=p["--color-100"];configuracion.text=p["--color-950"];configuracion.textSecondary=p["--color-900"];configuracion.linkTextColor=p["--color-950"];configuracion.descriptionTextColor=p["--color-950"];configuracion.descriptionBackgroundColor=rgbaTema(p["--color-900"],.12);
 
-    /* La nueva paleta también alimenta los iconos de redes y el anillo
-       del logo, pero ambos siguen siendo editables desde sus modales. */
-    configuracion.socialIconsColor = p["--color-500"];
-    configuracion.logoGradient = document.body.classList.contains("dark")
-        ? [
-            p["--color-950"], p["--color-950"],
-            p["--color-900"], p["--color-900"],
-            p["--color-800"], p["--color-800"],
-            p["--color-700"], p["--color-700"],
-            p["--color-600"], p["--color-500"],
-            p["--color-600"], p["--color-700"],
-            p["--color-800"], p["--color-900"],
-            p["--color-950"], p["--color-900"],
-            p["--color-800"], p["--color-700"]
-          ]
-        : [
-            p["--color-100"], p["--color-200"], p["--color-300"],
-            p["--color-400"], p["--color-500"], p["--color-600"],
-            p["--color-700"], p["--color-800"], p["--color-900"],
-            p["--color-950"], p["--color-900"], p["--color-800"],
-            p["--color-700"], p["--color-600"], p["--color-500"],
-            p["--color-400"], p["--color-300"], p["--color-200"]
-          ];
+    const p=generarPaletaTema(base);
+    const hsl=hexAToHslTema(base);
 
-    Object.entries(p).forEach(([k,v])=>document.documentElement.style.setProperty(k,v));
-    ["background","button","border","shadow","text","text-secondary","icon-color"].forEach(k=>{const map={"background":configuracion.background,"button":configuracion.button,"border":configuracion.border,"shadow":configuracion.shadow,"text":configuracion.text,"text-secondary":configuracion.textSecondary,"icon-color":configuracion.iconColor};document.documentElement.style.setProperty(`--${k}`,map[k]);});
-    document.documentElement.style.setProperty("--link-icon-color",configuracion.iconColor);
-    const setInput=(id,v)=>{const el=document.getElementById(id);if(el){el.value=normalizarHexTema(v)||el.value;el.dataset.colorFinal=v;}};
-    setInput("backgroundColor",configuracion.background);setInput("buttonColor",configuracion.button);setInput("borderColor",configuracion.border);setInput("iconColor",configuracion.iconColor);setInput("titleColor",configuracion.text);setInput("subtitleColor",configuracion.textSecondary);
+    const colores={
+        ...p,
+        "--color-950":hslAToHexTema(hsl.h,hsl.s,.06)
+    };
 
-    const socialPicker=document.getElementById("socialNetworksColorPicker");
-    if(socialPicker){
-        socialPicker.value=rgbObjetoAHex(obtenerRGBDesdeColor(configuracion.socialIconsColor));
-        socialPicker.dataset.colorFinal=configuracion.socialIconsColor;
+    const niveles=[100,200,300,400,500,600,700,800,900,950];
+
+    themeColorScale.innerHTML=niveles.map(n=>{
+        const c=colores[`--color-${n}`];
+
+        return `
+            <div class="theme-color-column${n===600?" is-base":""}">
+                <div class="theme-color-swatch"
+                     style="background:${c}"
+                     title="${c}"></div>
+                <span class="theme-color-name">${n}</span>
+                <input
+                    class="theme-color-code"
+                    type="text"
+                    value="${c}"
+                    readonly
+                    aria-label="Color ${n} HEX">
+                <button
+                    type="button"
+                    class="theme-color-copy"
+                    data-copy="${c}">
+                    ${rgbTextoTema(c)}
+                </button>
+            </div>
+        `;
+    }).join("");
+
+    themeColorScale.querySelectorAll(".theme-color-code").forEach(input=>{
+        input.onclick=()=>input.select();
+    });
+
+    themeColorScale.querySelectorAll(".theme-color-copy").forEach(button=>{
+        button.onclick=async()=>{
+
+            try{
+                await navigator.clipboard.writeText(
+                    rgbTextoTema(button.dataset.copy)
+                );
+            }catch(e){}
+
+            const textoAnterior=button.textContent;
+
+            button.textContent="RGB copiado";
+
+            setTimeout(()=>{
+                button.textContent=textoAnterior;
+            },900);
+
+        };
+    });
+}
+
+function capturarColoresEditor(){
+
+    const keys=[
+        "background",
+        "button",
+        "border",
+        "shadow",
+        "iconColor",
+        "text",
+        "textSecondary",
+        "card",
+        "cardColor1",
+        "cardColor2",
+        "cardColor3",
+        "descriptionTextColor",
+        "descriptionBackgroundColor",
+        "linkTextColor",
+        "socialIconsColor",
+        "logoGradient"
+    ];
+
+    return keys.reduce((backup,key)=>{
+        const value=configuracion[key];
+
+        backup[key]=Array.isArray(value)
+            ? [...value]
+            : value;
+
+        return backup;
+    },{});
+}
+
+function guardarColoresEditorEnBackup(){
+
+    if(!configuracion.themePaletteBackup){
+        configuracion.themePaletteBackup =
+            capturarColoresEditor();
     }
+
+}
+
+function actualizarInputsDesdeConfiguracion(){
+
+    const setInput=(id,value)=>{
+
+        const element=document.getElementById(id);
+
+        if(!element || value == null)return;
+
+        element.value=normalizarHexTema(value)||value;
+        element.dataset.colorFinal=value;
+
+    };
+
+    setInput("backgroundColor",configuracion.background);
+    setInput("buttonColor",configuracion.button);
+    setInput("borderColor",configuracion.border);
+    setInput("iconColor",configuracion.iconColor);
+    setInput("titleColor",configuracion.text);
+    setInput("subtitleColor",configuracion.textSecondary);
+    setInput("descriptionTextColor",configuracion.descriptionTextColor);
+    setInput("descriptionBackgroundColor",configuracion.descriptionBackgroundColor);
+}
+
+function aplicarConfiguracionVisualTema(){
+
+    Object.entries({
+        background:configuracion.background,
+        button:configuracion.button,
+        border:configuracion.border,
+        shadow:configuracion.shadow,
+        text:configuracion.text,
+        "text-secondary":configuracion.textSecondary,
+        "icon-color":configuracion.iconColor
+    }).forEach(([nombre,valor])=>{
+        document.documentElement.style.setProperty(
+            `--${nombre}`,
+            valor
+        );
+    });
 
     actualizarGradienteTarjeta();
     aplicarEstiloIconosRedes();
     actualizarGradienteLogo();
     crearEditorGradienteLogo();
     actualizarColorIconosCardStats();
-    const d=document.getElementById("description");if(d){d.style.color=configuracion.descriptionTextColor;d.style.backgroundColor=configuracion.descriptionBackgroundColor;}
-    guardarConfiguracionServidor();themeColorsModal.style.display="none";
-    mostrarNotificacionGuardado("Colores aplicados","La nueva paleta se aplicó y quedó guardada.");
+
+    const descripcion=document.getElementById("description");
+
+    if(descripcion){
+        descripcion.style.color =
+            configuracion.descriptionTextColor;
+        descripcion.style.backgroundColor =
+            configuracion.descriptionBackgroundColor;
+        descripcion.style.fontFamily =
+            configuracion.descriptionFont ||
+            configuracion.titleFont ||
+            "'Segoe UI',sans-serif";
+    }
 }
-if(btnThemePalette)btnThemePalette.onclick=abrirModalColoresTemas;
-if(closeThemeColorsModal)closeThemeColorsModal.onclick=()=>themeColorsModal&&(themeColorsModal.style.display="none");
-if(themeColorsModal)themeColorsModal.addEventListener("click",e=>{if(e.target===themeColorsModal)themeColorsModal.style.display="none";});
-if(themeBaseColor){
-    themeBaseColor.addEventListener("input",renderizarPaletaTema);
-    themeBaseColor.addEventListener("click",evento=>{
-        evento.preventDefault();
-        abrirEditorColor({
-            picker:themeBaseColor,
-            despuesDeAplicar:()=>{
-                const base=normalizarHexTema(themeBaseColor.value)||"#2FD413";
-                themeBaseColor.value=base;
-                if(themeBaseHex)themeBaseHex.value=base;
-                renderizarPaletaTema();
-            }
-        });
+
+function restaurarColoresEditor(){
+
+    const backup=configuracion.themePaletteBackup;
+
+    if(!backup)return;
+
+    Object.entries(backup).forEach(([key,value])=>{
+        configuracion[key]=Array.isArray(value)
+            ? [...value]
+            : value;
+    });
+
+    configuracion.themeColorsEnabled=false;
+
+    aplicarConfiguracionVisualTema();
+    actualizarInputsDesdeConfiguracion();
+
+    guardarConfiguracionServidor();
+}
+
+function aplicarPaletaTema(){
+
+    const base=normalizarHexTema(themeBaseColor?.value);
+
+    if(!base){
+        mostrarNotificacionGuardado(
+            "Color no válido",
+            "Selecciona un color HEX válido."
+        );
+        return;
+    }
+
+    guardarColoresEditorEnBackup();
+
+    const p=generarPaletaTema(base);
+    const hsl=hexAToHslTema(base);
+
+    p["--color-950"]=hslAToHexTema(
+        hsl.h,
+        hsl.s,
+        .06
+    );
+
+    configuracion.themePaletteBase=base;
+    configuracion.themePalette=p;
+    configuracion.themeColorsEnabled=true;
+
+    configuracion.background=p["--color-100"];
+    configuracion.button=p["--color-600"];
+    configuracion.border=p["--color-700"];
+    configuracion.shadow=rgbaTema(p["--color-900"],.55);
+    configuracion.iconColor=p["--color-100"];
+    configuracion.text=p["--color-950"];
+    configuracion.textSecondary=p["--color-900"];
+    configuracion.linkTextColor=p["--color-950"];
+    configuracion.descriptionTextColor=p["--color-950"];
+    configuracion.descriptionBackgroundColor=
+        rgbaTema(p["--color-900"],.12);
+    configuracion.socialIconsColor=p["--color-500"];
+
+    configuracion.cardColor1=document.body.classList.contains("dark")
+        ? "#000000"
+        : p["--color-400"];
+
+    configuracion.cardColor2=document.body.classList.contains("dark")
+        ? "#2b2b2b"
+        : p["--color-600"];
+
+    configuracion.cardColor3=document.body.classList.contains("dark")
+        ? "#666666"
+        : p["--color-800"];
+
+    configuracion.card=document.body.classList.contains("dark")
+        ? "#2b2b2b"
+        : p["--color-400"];
+
+    configuracion.logoGradient=document.body.classList.contains("dark")
+        ? [
+            "#000000","#111111","#222222","#333333",
+            "#444444","#555555","#666666","#777777",
+            "#888888","#777777","#666666","#555555",
+            "#444444","#333333","#222222","#111111"
+          ]
+        : [
+            p["--color-100"],p["--color-200"],p["--color-300"],
+            p["--color-400"],p["--color-500"],p["--color-600"],
+            p["--color-700"],p["--color-800"],p["--color-900"],
+            p["--color-950"],p["--color-900"],p["--color-800"],
+            p["--color-700"],p["--color-600"],p["--color-500"],
+            p["--color-400"],p["--color-300"],p["--color-200"]
+          ];
+
+    aplicarConfiguracionVisualTema();
+    actualizarInputsDesdeConfiguracion();
+
+    if(applyThemeColorsToggle){
+        applyThemeColorsToggle.checked=true;
+    }
+
+    guardarConfiguracionServidor();
+
+    themeColorsModal.style.display="none";
+
+    mostrarNotificacionGuardado(
+        "Colores aplicados",
+        "La nueva paleta se aplicó y quedó guardada."
+    );
+}
+
+function abrirModalColoresTemas(){
+
+    if(!themeColorsModal)return;
+
+    cerrarTodosLosModales();
+
+    const base=
+        normalizarHexTema(configuracion.themePaletteBase) ||
+        "#2FD413";
+
+    if(themeBaseColor){
+        themeBaseColor.value=base;
+    }
+
+    if(themeBaseHex){
+        themeBaseHex.value=base;
+    }
+
+    if(applyThemeColorsToggle){
+        applyThemeColorsToggle.checked =
+            configuracion.themeColorsEnabled === true;
+    }
+
+    renderizarPaletaTema();
+
+    themeColorsModal.style.display="flex";
+}
+
+if(btnThemePalette){
+    btnThemePalette.onclick=abrirModalColoresTemas;
+}
+
+if(closeThemeColorsModal){
+    closeThemeColorsModal.onclick=()=>{
+        if(themeColorsModal){
+            themeColorsModal.style.display="none";
+        }
+    };
+}
+
+if(themeColorsModal){
+    themeColorsModal.addEventListener("click",event=>{
+        if(event.target===themeColorsModal){
+            themeColorsModal.style.display="none";
+        }
     });
 }
-if(themeBaseHex)themeBaseHex.addEventListener("input",()=>{const h=normalizarHexTema(themeBaseHex.value);if(h&&themeBaseColor){themeBaseColor.value=h;renderizarPaletaTema();}});
-if(applyThemeColors)applyThemeColors.onclick=aplicarPaletaTema;
 
+if(themeBaseColor){
+
+    themeBaseColor.addEventListener(
+        "input",
+        renderizarPaletaTema
+    );
+
+    themeBaseColor.addEventListener(
+        "click",
+        event=>{
+            event.preventDefault();
+
+            abrirEditorColor({
+                picker:themeBaseColor,
+                despuesDeAplicar:()=>{
+                    const base=
+                        normalizarHexTema(themeBaseColor.value) ||
+                        "#2FD413";
+
+                    themeBaseColor.value=base;
+
+                    if(themeBaseHex){
+                        themeBaseHex.value=base;
+                    }
+
+                    renderizarPaletaTema();
+                }
+            });
+        }
+    );
+}
+
+if(themeBaseHex){
+
+    themeBaseHex.addEventListener(
+        "input",
+        ()=>{
+            const hex=
+                normalizarHexTema(themeBaseHex.value);
+
+            if(hex && themeBaseColor){
+                themeBaseColor.value=hex;
+                renderizarPaletaTema();
+            }
+        }
+    );
+}
+
+if(applyThemeColorsToggle){
+
+    applyThemeColorsToggle.addEventListener(
+        "change",
+        ()=>{
+            if(applyThemeColorsToggle.checked){
+                aplicarPaletaTema();
+            }else{
+                restaurarColoresEditor();
+                mostrarNotificacionGuardado(
+                    "Colores del tema desactivados",
+                    "Se restauraron los colores del Editor de color de fondo y botones."
+                );
+            }
+        }
+    );
+
+}
+
+if(applyThemeColors){
+    applyThemeColors.onclick=()=>{
+
+        if(applyThemeColorsToggle &&
+            !applyThemeColorsToggle.checked){
+
+            restaurarColoresEditor();
+            themeColorsModal.style.display="none";
+            return;
+        }
+
+        aplicarPaletaTema();
+    };
+}
 
 document.getElementById("btnBackground").onclick = () => {
 
@@ -6684,6 +7077,36 @@ configuracion.titleFont = fuenteTitulo.value;
 title.style.fontFamily = fuenteTitulo.value;
 
 subtitle.style.fontFamily = fuenteTitulo.value;
+
+configuracion.descriptionFont =
+    descriptionFont?.value ||
+    configuracion.titleFont;
+
+descripcionElemento.style.fontFamily =
+    configuracion.descriptionFont;
+
+if (descriptionFont) {
+    descriptionFont.value =
+        configuracion.descriptionFont;
+}
+
+const colorDescripcionTexto =
+    configuracion.descriptionTextColor;
+
+const colorDescripcionFondo =
+    configuracion.descriptionBackgroundColor;
+
+descriptionTextColor.value =
+    rgbObjetoAHex(obtenerRGBDesdeColor(colorDescripcionTexto));
+
+descriptionTextColor.dataset.colorFinal =
+    colorDescripcionTexto;
+
+descriptionBackgroundColor.value =
+    rgbObjetoAHex(obtenerRGBDesdeColor(colorDescripcionFondo));
+
+descriptionBackgroundColor.dataset.colorFinal =
+    colorDescripcionFondo;
 
 configuracion.text =
     titleColor.dataset.colorFinal || titleColor.value;
@@ -14536,13 +14959,12 @@ function cambiarTema(){
                 logoGradient:Array.isArray(configuracion.logoGradient) ? [...configuracion.logoGradient] : []
             };
         }
-        const paletaOscura=configuracion.themePalette || {};
-
-        /* Tres niveles distintos para el degradado oscuro. */
-        configuracion.cardColor1=paletaOscura["--color-950"] || "#050505";
-        configuracion.cardColor2=paletaOscura["--color-900"] || "#101010";
-        configuracion.cardColor3=paletaOscura["--color-800"] || "#181818";
-        configuracion.card=configuracion.cardColor2;
+        /* En modo oscuro la tarjeta siempre usa una escala neutra:
+           negro, gris oscuro y gris claro. */
+        configuracion.cardColor1 = "#000000";
+        configuracion.cardColor2 = "#2b2b2b";
+        configuracion.cardColor3 = "#666666";
+        configuracion.card = configuracion.cardColor2;
 
         /* El anillo del logo pasa a una escala estrictamente
        acromática en modo oscuro. Los colores originales se
@@ -14646,6 +15068,25 @@ document.body.classList.contains("dark")
 '<i class="fa-solid fa-moon"></i>';
 
 }
+
+/*==================================================
+        MODO CELULAR SIEMPRE VERTICAL
+==================================================*/
+function bloquearOrientacionMovil(){
+
+    if (
+        window.matchMedia("(max-width: 768px)").matches &&
+        screen.orientation &&
+        typeof screen.orientation.lock === "function"
+    ) {
+        screen.orientation.lock("portrait").catch(() => {});
+    }
+
+}
+
+bloquearOrientacionMovil();
+
+window.addEventListener("resize", bloquearOrientacionMovil);
 
 
 /*================================================== 
